@@ -1447,25 +1447,41 @@ export function createMockServerSupabase(session: MockAuthSessionPayload | null)
       return executeMockRpc(fnName, args);
     },
     auth: {
-      async getUser() {
-        if (!session?.user) {
+      async getUser(jwt?: string) {
+        let resolvedUser = session?.user ?? null;
+        if (!resolvedUser && jwt && jwt.startsWith("mock-token-")) {
+          const tokenUserId = jwt.slice("mock-token-".length);
+          const tokenUser = db.users.find((u) => u.id === tokenUserId);
+          if (tokenUser) {
+            resolvedUser = {
+              id: tokenUser.id,
+              email: tokenUser.email,
+              user_metadata: {
+                full_name: tokenUser.full_name,
+                phone: tokenUser.phone,
+              },
+              app_metadata: { role: tokenUser.role || "user" },
+            };
+          }
+        }
+        if (!resolvedUser) {
           return { data: { user: null }, error: null };
         }
-        const liveUser = db.users.find((u) => u.id === session.user.id);
+        const liveUser = db.users.find((u) => u.id === resolvedUser.id);
         return {
           data: {
             user: liveUser
               ? {
-                  ...session.user,
+                  ...resolvedUser,
                   email: liveUser.email,
                   user_metadata: {
-                    ...session.user.user_metadata,
+                    ...resolvedUser.user_metadata,
                     full_name: liveUser.full_name,
                     phone: liveUser.phone,
                   },
                   app_metadata: { role: liveUser.role || "user" },
                 }
-              : session.user,
+              : resolvedUser,
           },
           error: null,
         };

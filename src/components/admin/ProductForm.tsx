@@ -118,9 +118,10 @@ export function ProductForm({ initialData, categories }: ProductFormProps) {
     return Object.keys(newErrors).length === 0;
   };
 
-  // TUS Resumable Upload
+  // Upload via server-authenticated admin endpoint
   const { upload: tusUpload, progress: uploadProgress, isUploading: uploading, abort: abortUpload } = useSupabaseUpload({
     bucket: "products",
+    endpoint: "/api/admin/upload",
     onSuccess: (publicUrl) => {
       uploadInProgressRef.current = false;
       setFormData((prev) => ({ ...prev, featured_image: publicUrl }));

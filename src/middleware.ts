@@ -4,6 +4,7 @@ import {
   MOCK_MAINTENANCE_COOKIE,
   MOCK_SESSION_COOKIE,
   decodeMockSession,
+  getMockDb,
 } from "@/lib/supabase/mockStore";
 
 // Per-edge-node maintenance cache — avoids a DB round-trip on every request.
@@ -67,7 +68,28 @@ export async function middleware(request: NextRequest) {
     const session = decodeMockSession(
       request.cookies.get(MOCK_SESSION_COOKIE)?.value,
     );
-    const user = session?.user ?? null;
+    let user = session?.user ?? null;
+    if (!user && isAdminApiRoute) {
+      const authHeader = request.headers.get("authorization");
+      const bearerToken = authHeader?.startsWith("Bearer ")
+        ? authHeader.slice(7).trim()
+        : "";
+      if (bearerToken.startsWith("mock-token-")) {
+        const tokenUserId = bearerToken.slice("mock-token-".length);
+        const liveUser = getMockDb().users.find((u) => u.id === tokenUserId);
+        if (liveUser) {
+          user = {
+            id: liveUser.id,
+            email: liveUser.email,
+            user_metadata: {
+              full_name: liveUser.full_name,
+              phone: liveUser.phone,
+            },
+            app_metadata: { role: liveUser.role || "user" },
+          };
+        }
+      }
+    }
     const role = user?.app_metadata?.role as string | undefined;
 
     if (
@@ -158,9 +180,19 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── Auth check (only when necessary) ─────────────────────────────────────
-  const {
+  let {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user && isAdminApiRoute) {
+    const authHeader = request.headers.get("authorization");
+    const bearerToken = authHeader?.startsWith("Bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
+    if (bearerToken) {
+      const bearerRes = await supabase.auth.getUser(bearerToken);
+      user = bearerRes.data.user ?? null;
+    }
+  }
   const role = user?.app_metadata?.role as string | undefined;
 
   if (

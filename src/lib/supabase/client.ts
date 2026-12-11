@@ -12,10 +12,18 @@ type AuthListener = (event: string, session: any) => void
 async function callMockEndpoint(body: Record<string, any>) {
   const res = await fetch('/api/mock-supabase', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-  return res.json()
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    return {
+      data: null,
+      error: data?.error || { message: 'Request failed' },
+    }
+  }
+  return data
 }
 
 function createMockBrowserClient() {
@@ -176,6 +184,17 @@ function createMockBrowserClient() {
         const res = await callMockEndpoint({ action: 'auth:getSession' })
         return {
           data: { session: res?.data?.session ?? null },
+          error: res?.error ?? null,
+        }
+      },
+      async refreshSession() {
+        const res = await callMockEndpoint({ action: 'auth:getSession' })
+        const session = res?.data?.session ?? null
+        if (session) {
+          notify('TOKEN_REFRESHED', session)
+        }
+        return {
+          data: { session, user: session?.user ?? null },
           error: res?.error ?? null,
         }
       },

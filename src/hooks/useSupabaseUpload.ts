@@ -26,6 +26,7 @@ const SESSION_TIMEOUT_MS = 8_000;
 
 interface UseSupabaseUploadOptions {
     bucket: string;
+    endpoint?: string;
     onSuccess?: (publicUrl: string) => void;
     onError?: (error: Error) => void;
 }
@@ -36,7 +37,21 @@ interface UploadState {
     error: string | null;
 }
 
-export function useSupabaseUpload({ bucket, onSuccess, onError }: UseSupabaseUploadOptions) {
+const TOKEN_EXPIRY_BUFFER_MS = 60_000;
+
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+    return Promise.race([
+        promise,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error(label)), ms)),
+    ]);
+}
+
+function isSessionExpiredOrExpiring(session: { expires_at?: number } | null): boolean {
+    if (!session?.expires_at || typeof session.expires_at !== "number") return false;
+    return session.expires_at * 1000 <= Date.now() + TOKEN_EXPIRY_BUFFER_MS;
+}
+
+export function useSupabaseUpload({ bucket, endpoint, onSuccess, onError }: UseSupabaseUploadOptions) {
     const [state, setState] = useState<UploadState>({
         progress: 0,
         isUploading: false,
@@ -59,9 +74,60 @@ export function useSupabaseUpload({ bucket, onSuccess, onError }: UseSupabaseUpl
     onSuccessRef.current = onSuccess;
     onErrorRef.current = onError;
 
-    // Singleton Supabase client — only used to read the cached JWT and to build
-    // the public URL. Recreating it inside deps caused an infinite render loop.
+    // Singleton Supabase client — only used to read/refresh the session token and
+    // to build the public URL for direct storage uploads.
     const supabaseRef = useRef(createClient());
+
+    const getValidAccessToken = useCallback(async (forceRefresh = false): Promise<{
+        token: string | null;
+        sessionError: string | null;
+    }> => {
+        const supabase = supabaseRef.current;
+
+        if (!forceRefresh) {
+            try {
+                const sessionResult: {
+                    data?: { session?: { access_token?: string; expires_at?: number } | null };
+                    error?: { message?: string } | null;
+                } = await withTimeout(
+                    supabase.auth.getSession() as Promise<any>,
+                    SESSION_TIMEOUT_MS,
+                    "SESSION_TIMEOUT",
+                );
+                const session = sessionResult?.data?.session ?? null;
+                if (session?.access_token && !isSessionExpiredOrExpiring(session)) {
+                    return { token: session.access_token, sessionError: null };
+                }
+            } catch {
+                // Fall through to refreshSession() if getSession() stalled or threw
+            }
+        }
+
+        // Refresh when token is missing, expired/near expiry, or getSession() timed out
+        try {
+            const refreshResult: {
+                data?: { session?: { access_token?: string; expires_at?: number } | null };
+                error?: { message?: string } | null;
+            } = await withTimeout(
+                supabase.auth.refreshSession() as Promise<any>,
+                SESSION_TIMEOUT_MS,
+                "REFRESH_TIMEOUT",
+            );
+            const refreshedSession = refreshResult?.data?.session ?? null;
+            if (refreshedSession?.access_token) {
+                return { token: refreshedSession.access_token, sessionError: null };
+            }
+            if (refreshResult?.error) {
+                return { token: null, sessionError: refreshResult.error.message || "Session refresh failed" };
+            }
+            return { token: null, sessionError: null };
+        } catch (err: any) {
+            return {
+                token: null,
+                sessionError: err?.message || "SESSION_TIMEOUT",
+            };
+        }
+    }, []);
 
     const upload = useCallback(
         async (file: File, path: string) => {
@@ -77,157 +143,187 @@ export function useSupabaseUpload({ bucket, onSuccess, onError }: UseSupabaseUpl
 
             setState({ progress: 0, isUploading: true, error: null });
 
-            // Read the cached JWT to authorise the upload. This is the single most
-            // important guard in the hook: getSession() acquires a navigator.locks
-            // lock to coordinate token refresh, and on mobile browsers (and across
-            // multiple tabs) that lock can DEADLOCK — a known supabase-js failure
-            // mode. When it hangs, the await below never resolves, so isUploading
-            // freezes on true AND the caller's in-progress guard never releases,
-            // which is exactly what made an upload work once and then be impossible
-            // to retry without a full page reload. The xhr.timeout further down only
-            // covers the network request, not this await, so we race getSession()
-            // against a hard timeout and turn any hang into a clean, retryable error.
-            let token: string;
-            try {
-                const sessionResult = await Promise.race([
-                    supabaseRef.current.auth.getSession(),
-                    new Promise<never>((_, reject) =>
-                        setTimeout(() => reject(new Error("SESSION_TIMEOUT")), SESSION_TIMEOUT_MS),
-                    ),
-                ]);
+            const { token: initialToken, sessionError } = await getValidAccessToken(false);
+            if (gen !== genRef.current) return "";
 
-                if (gen !== genRef.current) return; // superseded while awaiting
-
-                const session = sessionResult.data.session;
-                if (!session?.access_token) {
-                    setState({ progress: 0, isUploading: false, error: "Not authenticated." });
-                    onErrorRef.current?.(new Error("Not authenticated. Please log in again."));
-                    return;
+            // When uploading to a dedicated server API endpoint (e.g. /api/admin/upload),
+            // do NOT block on client navigator.locks timeouts if getSession() failed —
+            // same-origin HTTP cookies are already sent and verified server-side via getUser().
+            if (!endpoint) {
+                if (!initialToken) {
+                    const message = sessionError
+                        ? "Could not verify your session. Please refresh the page and try again."
+                        : "Not authenticated. Please log in again.";
+                    setState({ progress: 0, isUploading: false, error: message });
+                    onErrorRef.current?.(new Error(message));
+                    return "";
                 }
-                token = session.access_token;
-            } catch {
-                if (gen !== genRef.current) return;
-                setState({ progress: 0, isUploading: false, error: "Session check failed." });
-                onErrorRef.current?.(
-                    new Error(
-                        "Could not verify your session. Please refresh the page and try again.",
-                    ),
-                );
-                return;
+
+                if (!SUPABASE_URL || SUPABASE_URL.includes("mock.supabase.local")) {
+                    return new Promise<string>((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            if (gen !== genRef.current) {
+                                resolve("");
+                                return;
+                            }
+                            const dataUrl = String(reader.result || "");
+                            setState({ progress: 100, isUploading: false, error: null });
+                            onSuccessRef.current?.(dataUrl);
+                            resolve(dataUrl);
+                        };
+                        reader.onerror = () => {
+                            if (gen !== genRef.current) {
+                                resolve("");
+                                return;
+                            }
+                            const msg = "Failed to read file for upload.";
+                            setState({ progress: 0, isUploading: false, error: msg });
+                            onErrorRef.current?.(new Error(msg));
+                            resolve("");
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
             }
 
-            if (!SUPABASE_URL || SUPABASE_URL.includes("mock.supabase.local")) {
+            const sendUploadRequest = (
+                token: string | null,
+                allowRefreshRetry: boolean,
+            ): Promise<string> => {
                 return new Promise<string>((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        if (gen !== genRef.current) {
-                            resolve("");
-                            return;
+                    const xhr = new XMLHttpRequest();
+                    xhrRef.current = xhr;
+
+                    if (endpoint) {
+                        xhr.open("POST", endpoint);
+                        xhr.withCredentials = true;
+                        if (token) {
+                            xhr.setRequestHeader("authorization", `Bearer ${token}`);
                         }
-                        const dataUrl = String(reader.result || "");
-                        setState({ progress: 100, isUploading: false, error: null });
-                        onSuccessRef.current?.(dataUrl);
-                        resolve(dataUrl);
+                    } else {
+                        xhr.open("POST", uploadUrl(bucket, path));
+                        // Both headers mirror what supabase-js sends, so the storage gateway
+                        // authorises the request exactly as the SDK would.
+                        xhr.setRequestHeader("authorization", `Bearer ${token}`);
+                        xhr.setRequestHeader("apikey", ANON_KEY);
+                        xhr.setRequestHeader("x-upsert", "true");
+                        xhr.setRequestHeader("cache-control", "3600");
+                        if (file.type) xhr.setRequestHeader("content-type", file.type);
+                    }
+
+                    // The key fix: a real, enforced timeout on the request itself.
+                    xhr.timeout = UPLOAD_TIMEOUT_MS;
+
+                    xhr.upload.onprogress = (e) => {
+                        if (gen !== genRef.current || !e.lengthComputable) return;
+                        setState((prev) => ({
+                            ...prev,
+                            progress: Math.round((e.loaded / e.total) * 100),
+                        }));
                     };
-                    reader.onerror = () => {
+
+                    // Terminal-failure handler shared by error/timeout/non-2xx. Clears
+                    // the ref, drops out silently if superseded, otherwise resets state
+                    // and fires onError. Always resolves (never rejects) so callers that
+                    // `await upload()` don't need a try/catch.
+                    const failWith = (message: string) => {
+                        if (xhrRef.current === xhr) xhrRef.current = null;
                         if (gen !== genRef.current) {
                             resolve("");
                             return;
                         }
-                        const msg = "Failed to read file for upload.";
-                        setState({ progress: 0, isUploading: false, error: msg });
-                        onErrorRef.current?.(new Error(msg));
+                        setState({ progress: 0, isUploading: false, error: message });
+                        onErrorRef.current?.(new Error(message));
                         resolve("");
                     };
-                    reader.readAsDataURL(file);
+
+                    xhr.onload = async () => {
+                        if (xhrRef.current === xhr) xhrRef.current = null;
+                        if (gen !== genRef.current) {
+                            resolve("");
+                            return;
+                        }
+
+                        if (xhr.status >= 200 && xhr.status < 300) {
+                            let resolvedUrl = "";
+                            if (endpoint) {
+                                try {
+                                    const body = JSON.parse(xhr.responseText);
+                                    resolvedUrl = body?.url || "";
+                                } catch {
+                                    failWith("Invalid response from upload server.");
+                                    return;
+                                }
+                                if (!resolvedUrl) {
+                                    failWith("Upload succeeded but no image URL was returned.");
+                                    return;
+                                }
+                            } else {
+                                const {
+                                    data: { publicUrl },
+                                } = supabaseRef.current.storage.from(bucket).getPublicUrl(path);
+                                resolvedUrl = publicUrl;
+                            }
+
+                            setState({ progress: 100, isUploading: false, error: null });
+                            onSuccessRef.current?.(resolvedUrl);
+                            resolve(resolvedUrl);
+                            return;
+                        }
+
+                        // If access token expired mid-session, refresh once and retry
+                        if (xhr.status === 401 && allowRefreshRetry) {
+                            const { token: refreshedToken } = await getValidAccessToken(true);
+                            if (gen !== genRef.current) {
+                                resolve("");
+                                return;
+                            }
+                            if (refreshedToken) {
+                                resolve(await sendUploadRequest(refreshedToken, false));
+                                return;
+                            }
+                        }
+
+                        // Surface the storage/API error message when present
+                        let message = `Upload failed (${xhr.status}). Please try again.`;
+                        try {
+                            const body = JSON.parse(xhr.responseText);
+                            if (body?.error) message = body.error;
+                            else if (body?.message) message = body.message;
+                        } catch {
+                            /* non-JSON error body — keep the generic message */
+                        }
+                        setState({ progress: 0, isUploading: false, error: message });
+                        onErrorRef.current?.(new Error(message));
+                        resolve("");
+                    };
+
+                    xhr.onerror = () =>
+                        failWith("Network error during upload. Please check your connection and try again.");
+                    xhr.ontimeout = () =>
+                        failWith("Upload timed out. Please check your connection and try again.");
+                    // Abort is user- or supersede-initiated; abort()/the new upload
+                    // already own state, so just settle the promise cleanly.
+                    xhr.onabort = () => {
+                        if (xhrRef.current === xhr) xhrRef.current = null;
+                        resolve("");
+                    };
+
+                    if (endpoint) {
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        formData.append("bucket", bucket);
+                        xhr.send(formData);
+                    } else {
+                        xhr.send(file);
+                    }
                 });
-            }
+            };
 
-            return new Promise<string>((resolve) => {
-                const xhr = new XMLHttpRequest();
-                xhrRef.current = xhr;
-
-                xhr.open("POST", uploadUrl(bucket, path));
-                // Both headers mirror what supabase-js sends, so the storage gateway
-                // authorises the request exactly as the SDK would.
-                xhr.setRequestHeader("authorization", `Bearer ${token}`);
-                xhr.setRequestHeader("apikey", ANON_KEY);
-                xhr.setRequestHeader("x-upsert", "true");
-                xhr.setRequestHeader("cache-control", "3600");
-                if (file.type) xhr.setRequestHeader("content-type", file.type);
-
-                // The key fix: a real, enforced timeout on the request itself.
-                xhr.timeout = UPLOAD_TIMEOUT_MS;
-
-                xhr.upload.onprogress = (e) => {
-                    if (gen !== genRef.current || !e.lengthComputable) return;
-                    setState((prev) => ({
-                        ...prev,
-                        progress: Math.round((e.loaded / e.total) * 100),
-                    }));
-                };
-
-                // Terminal-failure handler shared by error/timeout/non-2xx. Clears
-                // the ref, drops out silently if superseded, otherwise resets state
-                // and fires onError. Always resolves (never rejects) so callers that
-                // `await upload()` don't need a try/catch.
-                const failWith = (message: string) => {
-                    if (xhrRef.current === xhr) xhrRef.current = null;
-                    if (gen !== genRef.current) {
-                        resolve("");
-                        return;
-                    }
-                    setState({ progress: 0, isUploading: false, error: message });
-                    onErrorRef.current?.(new Error(message));
-                    resolve("");
-                };
-
-                xhr.onload = () => {
-                    if (xhrRef.current === xhr) xhrRef.current = null;
-                    if (gen !== genRef.current) {
-                        resolve("");
-                        return;
-                    }
-
-                    if (xhr.status >= 200 && xhr.status < 300) {
-                        const {
-                            data: { publicUrl },
-                        } = supabaseRef.current.storage.from(bucket).getPublicUrl(path);
-                        setState({ progress: 100, isUploading: false, error: null });
-                        onSuccessRef.current?.(publicUrl);
-                        resolve(publicUrl);
-                        return;
-                    }
-
-                    // Surface the storage API's own error message when present
-                    // (e.g. mime-type not allowed, file too large, RLS denial).
-                    let message = `Upload failed (${xhr.status}). Please try again.`;
-                    try {
-                        const body = JSON.parse(xhr.responseText);
-                        if (body?.message) message = body.message;
-                    } catch {
-                        /* non-JSON error body — keep the generic message */
-                    }
-                    setState({ progress: 0, isUploading: false, error: message });
-                    onErrorRef.current?.(new Error(message));
-                    resolve("");
-                };
-
-                xhr.onerror = () =>
-                    failWith("Network error during upload. Please check your connection and try again.");
-                xhr.ontimeout = () =>
-                    failWith("Upload timed out. Please check your connection and try again.");
-                // Abort is user- or supersede-initiated; abort()/the new upload
-                // already own state, so just settle the promise cleanly.
-                xhr.onabort = () => {
-                    if (xhrRef.current === xhr) xhrRef.current = null;
-                    resolve("");
-                };
-
-                xhr.send(file);
-            });
+            return sendUploadRequest(initialToken, true);
         },
-        [bucket],
+        [bucket, endpoint, getValidAccessToken],
     );
 
     const abort = useCallback(() => {
