@@ -21,7 +21,7 @@ export default function ProductsLoading() {
 
           {/* Product grid */}
           <main className="w-full lg:w-3/4">
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 lg:grid-cols-3 gap-1.5 sm:gap-2 md:gap-4">
               {Array.from({ length: 9 }).map((_, i) => (
                 <div key={i} className="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
                   <div className="aspect-video bg-slate-200" />

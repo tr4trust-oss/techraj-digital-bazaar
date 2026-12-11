@@ -72,8 +72,8 @@ export default async function ProductsPage({
         </div>
       </div>
 
-      <div className="container mx-auto px-2.5 md:px-4 py-3 md:py-6">
-        <div className="flex flex-col lg:flex-row gap-3 md:gap-6 lg:gap-8">
+      <div className="container mx-auto px-2 md:px-4 py-2.5 md:py-6">
+        <div className="flex flex-col lg:flex-row gap-2.5 md:gap-6 lg:gap-8">
           <aside className="w-full lg:w-1/4">
             <div className="lg:sticky lg:top-24">
               <CategoryFilter categories={categories || []} />

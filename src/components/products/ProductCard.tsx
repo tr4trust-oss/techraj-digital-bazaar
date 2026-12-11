@@ -68,16 +68,16 @@ export function ProductCard({ product }: ProductCardProps) {
                  hover:-translate-y-0.5 hover:shadow-[0_10px_40px_-8px_rgb(99_102_241/0.25)] hover:border-indigo-300"
     >
       {/* Badges & Image Container */}
-      <div className="relative aspect-[16/9] md:aspect-square bg-slate-50 overflow-hidden">
-        {/* Badges - Adjusted for mobile */}
+      <div className="relative aspect-[16/10] md:aspect-square bg-slate-50 overflow-hidden">
+        {/* Badges - Adjusted for 3-column mobile cards */}
         {product.is_featured && (
-          <div className="absolute top-1 left-1 md:top-2 md:left-2 z-10 bg-amber-500 text-white text-[8px] md:text-[10px] font-bold px-1.5 md:px-2 py-0.5 rounded-full flex items-center gap-0.5 md:gap-1 shadow-sm">
-            <Zap className="w-2.5 h-2.5 md:w-3 md:h-3 shrink-0" />
+          <div className="absolute top-1 left-1 md:top-2 md:left-2 z-10 bg-amber-500 text-white text-[7px] sm:text-[7.5px] md:text-[10px] font-bold px-1 md:px-2 py-px md:py-0.5 rounded-full flex items-center gap-0.5 md:gap-1 shadow-sm leading-none">
+            <Zap className="w-2 h-2 md:w-3 md:h-3 shrink-0" />
             <span>FEATURED</span>
           </div>
         )}
         {hasDiscount && (
-          <div className="absolute top-1 right-1 md:top-2 md:right-2 z-10 bg-rose-500 text-white text-[9px] md:text-xs font-bold px-1.5 md:px-2 py-0.5 rounded-full shadow-sm">
+          <div className="absolute top-1 right-1 md:top-2 md:right-2 z-10 bg-rose-500 text-white text-[7.5px] sm:text-[8px] md:text-xs font-bold px-1 md:px-2 py-px md:py-0.5 rounded-full shadow-sm leading-none">
             -{discountPercentage}%
           </div>
         )}
@@ -87,46 +87,46 @@ export function ProductCard({ product }: ProductCardProps) {
             src={product.featured_image}
             alt={product.name}
             fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+            sizes="(max-width: 768px) 33vw, (max-width: 1200px) 33vw, 25vw"
             placeholder="blur"
             blurDataURL={BLUR_PLACEHOLDER}
-            className="object-contain p-1 md:p-0 md:object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            className="object-contain p-0.5 md:p-0 md:object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-slate-400">
             <div className="text-center">
-              <span className="text-xl md:text-2xl">🎮</span>
+              <span className="text-lg md:text-2xl">🎮</span>
             </div>
           </div>
         )}
       </div>
 
-      {/* Product Info - Condensed for mobile */}
-      <div className="p-1.5 sm:p-2 md:p-5 flex flex-col flex-1 min-w-0">
+      {/* Product Info - Condensed for 3-column mobile layout */}
+      <div className="p-1.5 md:p-5 flex flex-col flex-1 min-w-0">
         {/* Category */}
         <div className="mb-0.5 md:mb-2">
           {product.category && (
-            <span className="inline-block max-w-full truncate text-[9px] md:text-xs font-medium text-indigo-600 bg-indigo-50 px-1 md:px-1.5 py-0 md:py-0.5 rounded">
+            <span className="inline-block max-w-full truncate text-[8px] sm:text-[8.5px] md:text-xs font-medium text-indigo-600 bg-indigo-50 px-1 md:px-1.5 py-px md:py-0.5 rounded leading-tight">
               {product.category.name}
             </span>
           )}
         </div>
 
         {/* Product Name */}
-        <h3 className="font-bold text-[11px] sm:text-xs md:text-base leading-tight text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-2 mb-1 md:mb-2 grow">
+        <h3 className="font-bold text-[10px] sm:text-[11px] md:text-base leading-[1.2] md:leading-tight text-slate-900 group-hover:text-indigo-700 transition-colors line-clamp-2 mb-1 md:mb-2 grow">
           {product.name}
         </h3>
 
         {/* Price Section */}
-        <div className="mt-auto pt-1 md:pt-4 border-t border-slate-50 flex items-center md:items-end justify-between gap-1 md:gap-2">
+        <div className="mt-auto pt-1 md:pt-4 border-t border-slate-50 flex items-center md:items-end justify-between gap-0.5 md:gap-2">
           <div className="min-w-0">
             {mainVariant && (
-              <div className="flex flex-row flex-wrap items-baseline gap-x-1 md:flex-col">
-                <span className="text-xs sm:text-sm md:text-lg font-bold text-indigo-700 leading-tight whitespace-nowrap">
+              <div className="flex flex-col">
+                <span className="text-[10px] sm:text-[11px] md:text-lg font-bold text-indigo-700 leading-tight whitespace-nowrap truncate">
                   Rs. {mainVariant.price.toFixed(0)}
                 </span>
                 {hasDiscount && (
-                  <span className="text-[9px] md:text-sm text-slate-400 line-through leading-tight whitespace-nowrap">
+                  <span className="text-[8px] sm:text-[8.5px] md:text-sm text-slate-400 line-through leading-tight whitespace-nowrap truncate">
                     Rs. {mainVariant.original_price!.toFixed(0)}
                   </span>
                 )}
@@ -141,7 +141,7 @@ export function ProductCard({ product }: ProductCardProps) {
               handleAddToCart(e);
             }}
             disabled={!mainVariant || isOutOfStock || cartState === "added"}
-            className={`text-white rounded-lg md:rounded-xl shrink-0 relative z-10 shadow-sm w-7 h-7 sm:w-8 sm:h-8 md:w-auto md:h-auto md:min-w-11 md:min-h-11 flex items-center justify-center transition-colors duration-200
+            className={`text-white rounded-md md:rounded-xl shrink-0 relative z-10 shadow-sm w-6 h-6 sm:w-7 sm:h-7 md:w-auto md:h-auto md:min-w-11 md:min-h-11 flex items-center justify-center transition-colors duration-200
               ${cartState === "added"
                 ? "bg-green-600 shadow-green-100 cursor-default"
                 : "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-100 disabled:bg-slate-300 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -155,9 +155,9 @@ export function ProductCard({ product }: ProductCardProps) {
             }
           >
             {cartState === "added" ? (
-              <Check className="w-3.5 h-3.5 md:w-5 md:h-5" />
+              <Check className="w-3 h-3 md:w-5 md:h-5" />
             ) : (
-              <ShoppingCart className="w-3.5 h-3.5 md:w-5 md:h-5" />
+              <ShoppingCart className="w-3 h-3 md:w-5 md:h-5" />
             )}
           </button>
         </div>
