@@ -30,20 +30,20 @@ export function MobileHeader() {
 
   return (
     <>
-      <div className="bg-white pb-2">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between mb-3">
+      <div className="bg-white pb-1.5">
+        <div className="container mx-auto px-3 py-1.5">
+          <div className="flex items-center justify-between mb-1.5">
             {/* Hamburger Menu */}
             <button
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open menu"
-              className="p-2.5 -ml-2.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-11 min-h-11 flex items-center justify-center"
+              className="p-1.5 -ml-1.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-9 min-h-9 flex items-center justify-center"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5" />
             </button>
 
             {/* Logo */}
-            <Link href="/" className="text-xl font-black tracking-tight">
+            <Link href="/" className="text-lg font-black tracking-tight">
               <span className="text-indigo-600">TECH</span>
               <span className="text-slate-800">RAJ</span>
             </Link>
@@ -52,9 +52,9 @@ export function MobileHeader() {
             <Link
               href="/cart"
               aria-label={totalItems > 0 ? `Cart, ${totalItems} items` : "Cart"}
-              className="relative p-2.5 -mr-2.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-11 min-h-11 flex items-center justify-center"
+              className="relative p-1.5 -mr-1.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-9 min-h-9 flex items-center justify-center"
             >
-              <ShoppingCart className="w-6 h-6" />
+              <ShoppingCart className="w-5 h-5" />
               {totalItems > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 bg-amber-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">
                   {totalItems}

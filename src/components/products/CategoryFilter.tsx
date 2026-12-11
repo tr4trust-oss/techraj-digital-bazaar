@@ -28,20 +28,20 @@ export function CategoryFilter({ categories }: CategoryFilterProps) {
   }
 
   return (
-    <div className="bg-white rounded-2xl p-6 border border-slate-200">
+    <div className="bg-white rounded-xl md:rounded-2xl p-3 md:p-6 border border-slate-200">
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center justify-between w-full mb-4"
+        className={`flex items-center justify-between w-full ${expanded ? 'mb-2 md:mb-4' : ''}`}
       >
-        <h3 className="font-bold text-slate-900 text-lg">Categories</h3>
-        <ChevronRight className={`w-5 h-5 text-slate-500 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+        <h3 className="font-bold text-slate-900 text-sm md:text-lg">Categories</h3>
+        <ChevronRight className={`w-4 h-4 md:w-5 md:h-5 text-slate-500 transition-transform ${expanded ? 'rotate-90' : ''}`} />
       </button>
 
       {expanded && (
-        <div className="space-y-2">
+        <div className="space-y-1 md:space-y-2">
           <button
             onClick={() => handleCategoryClick()}
-            className={`block w-full text-left px-4 py-2 rounded-lg transition-colors ${
+            className={`block w-full text-left px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-xs md:text-base transition-colors ${
               !selectedCategory
                 ? 'bg-indigo-50 text-indigo-700 font-medium'
                 : 'text-slate-700 hover:bg-slate-50'
@@ -54,7 +54,7 @@ export function CategoryFilter({ categories }: CategoryFilterProps) {
             <button
               key={category.id}
               onClick={() => handleCategoryClick(category.id)}
-              className={`block w-full text-left px-4 py-2 rounded-lg transition-colors ${
+              className={`block w-full text-left px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-xs md:text-base transition-colors ${
                 selectedCategory === category.id
                   ? 'bg-indigo-50 text-indigo-700 font-medium'
                   : 'text-slate-700 hover:bg-slate-50'

@@ -94,25 +94,25 @@ export default async function HomePage() {
       />
 
       {/* Brand hero — H1 for SEO */}
-      <section className="bg-linear-to-br from-slate-900 via-slate-800 to-indigo-900 text-white py-12 md:py-16">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-3xl md:text-5xl font-extrabold mb-3 tracking-tight">
+      <section className="bg-linear-to-br from-slate-900 via-slate-800 to-indigo-900 text-white py-5 md:py-16">
+        <div className="container mx-auto px-3 md:px-4 text-center">
+          <h1 className="text-2xl md:text-5xl font-extrabold mb-1.5 md:mb-3 tracking-tight">
             Techraj Digital Shop
           </h1>
-          <p className="text-slate-300 text-base md:text-lg max-w-2xl mx-auto mb-6">
+          <p className="text-slate-300 text-xs md:text-lg max-w-2xl mx-auto mb-3.5 md:mb-6">
             Nepal&apos;s trusted marketplace for PUBG UC, Freefire Diamonds,
             Netflix, Steam Gift Cards &amp; 100+ instant digital products
           </p>
-          <div className="flex justify-center gap-3 flex-wrap">
+          <div className="flex justify-center gap-2.5 md:gap-3 flex-wrap">
             <Link
               href="/products"
-              className="px-7 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg transition-colors text-sm"
+              className="px-5 py-2 md:px-7 md:py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg transition-colors text-xs md:text-sm"
             >
               Shop Now
             </Link>
             <Link
               href="#featured"
-              className="px-7 py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-lg transition-colors border border-white/20 text-sm"
+              className="px-5 py-2 md:px-7 md:py-2.5 bg-white/10 hover:bg-white/20 text-white font-semibold rounded-lg transition-colors border border-white/20 text-xs md:text-sm"
             >
               Featured Products
             </Link>
@@ -180,22 +180,22 @@ export default async function HomePage() {
       )} */}
 
       {/* Featured Products */}
-      <section id="featured" className="py-12 bg-white scroll-mt-20">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between mb-8">
+      <section id="featured" className="py-4 md:py-12 bg-white scroll-mt-20">
+        <div className="container mx-auto px-2.5 md:px-4">
+          <div className="flex items-center justify-between mb-3 md:mb-8">
             <div>
-              <h2 className="text-3xl font-bold text-slate-900 animate-fade-up">
+              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up">
                 Featured Products
               </h2>
-              <p className="text-slate-600 mt-2 animate-fade-up stagger-2">
+              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2">
                 Most popular and best selling items
               </p>
             </div>
             <Link
               href="/products?sort=featured"
-              className="text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1"
+              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0"
             >
-              View All <ArrowRight className="w-4 h-4" />
+              View All <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </Link>
           </div>
 
@@ -214,20 +214,20 @@ export default async function HomePage() {
       </section>
 
       {/* New Arrivals */}
-      <section className="py-12 bg-slate-50">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between mb-8">
+      <section className="py-4 md:py-12 bg-slate-50">
+        <div className="container mx-auto px-2.5 md:px-4">
+          <div className="flex items-center justify-between mb-3 md:mb-8">
             <div>
-              <h2 className="text-3xl font-bold text-slate-900 animate-fade-up">
+              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up">
                 New Arrivals
               </h2>
-              <p className="text-slate-600 mt-2 animate-fade-up stagger-2">Recently added to our store</p>
+              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2">Recently added to our store</p>
             </div>
             <Link
               href="/products?sort=newest"
-              className="text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1"
+              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0"
             >
-              View All <ArrowRight className="w-4 h-4" />
+              View All <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </Link>
           </div>
 

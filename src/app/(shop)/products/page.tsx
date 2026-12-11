@@ -48,23 +48,23 @@ export default async function ProductsPage({
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="bg-white border-b border-slate-200">
-        <div className="container mx-auto px-4 py-8 md:py-12">
+        <div className="container mx-auto px-3 md:px-4 py-3 md:py-12">
           {searchTrimmed ? (
             <>
-              <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 mb-2">
+              <h1 className="text-xl md:text-4xl font-extrabold text-slate-900 mb-1 md:mb-2">
                 Results for &ldquo;{searchTrimmed}&rdquo;
               </h1>
-              <p className="text-slate-500 text-sm md:text-base">
+              <p className="text-slate-500 text-xs md:text-base">
                 {products?.length ?? 0} product
                 {(products?.length ?? 0) !== 1 ? "s" : ""} found
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 mb-2">
+              <h1 className="text-xl md:text-4xl font-extrabold text-slate-900 mb-1 md:mb-2">
                 Digital Marketplace
               </h1>
-              <p className="text-slate-500 text-sm md:text-base max-w-xl">
+              <p className="text-slate-500 text-xs md:text-base max-w-xl">
                 Instant delivery for game cards and top-ups.
               </p>
             </>
@@ -72,8 +72,8 @@ export default async function ProductsPage({
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-6">
-        <div className="flex flex-col lg:flex-row gap-6 md:gap-8">
+      <div className="container mx-auto px-2.5 md:px-4 py-3 md:py-6">
+        <div className="flex flex-col lg:flex-row gap-3 md:gap-6 lg:gap-8">
           <aside className="w-full lg:w-1/4">
             <div className="lg:sticky lg:top-24">
               <CategoryFilter categories={categories || []} />
