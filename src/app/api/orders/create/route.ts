@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { sendOrderEmail } from "@/lib/resend";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { calculatePromoDiscount } from "@/lib/promoUtils";
+import { isSupabaseConfigured } from "@/lib/env";
 
 const ALLOWED_PAYMENT_METHODS = new Set(["wallet", "esewa", "khalti", "bank_transfer"]);
 const MAX_ITEMS_PER_ORDER = 20;
@@ -120,7 +121,10 @@ export async function POST(request: Request) {
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
       const allowed =
         typeof paymentScreenshotUrl === "string" &&
-        paymentScreenshotUrl.startsWith(`${supabaseUrl}/storage/`);
+        (isSupabaseConfigured
+          ? paymentScreenshotUrl.startsWith(`${supabaseUrl}/storage/`)
+          : paymentScreenshotUrl.startsWith("data:image/") ||
+            paymentScreenshotUrl.startsWith("https://mock.supabase.local/storage/"));
       if (!allowed) {
         return NextResponse.json({ error: "Invalid screenshot URL" }, { status: 400 });
       }

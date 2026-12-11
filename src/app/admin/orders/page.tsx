@@ -22,7 +22,11 @@ export default async function AdminOrdersPage() {
   const supabase = createAdminClient();
 
   // Layout already verified admin access — fetch orders directly
-  const { data: orders } = await supabase
+  const {
+    data: orders,
+    error,
+    count,
+  } = await supabase
     .from("orders")
     .select(
       `
@@ -36,9 +40,17 @@ export default async function AdminOrdersPage() {
         )
       )
     `,
+      { count: "exact" },
     )
     .order("created_at", { ascending: false })
     .limit(50);
+
+  if (error) {
+    console.error("[admin/orders] Failed to load orders:", error);
+    throw new Error(error.message || "Failed to load orders");
+  }
+
+  const safeOrders = Array.isArray(orders) ? orders : [];
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -55,7 +67,7 @@ export default async function AdminOrdersPage() {
               Manage and process customer orders
             </p>
           </div>
-          <OrdersHeader orders={orders || []} />
+          <OrdersHeader orders={safeOrders} />
         </div>
 
         {/* Stats */}
@@ -63,7 +75,7 @@ export default async function AdminOrdersPage() {
           {[
             {
               label: "Total Orders",
-              value: orders?.length || 0,
+              value: count ?? safeOrders.length,
               color: "bg-blue-500",
               icon: ShoppingBag,
               iconColor: "text-blue-600",
@@ -71,7 +83,7 @@ export default async function AdminOrdersPage() {
             },
             {
               label: "Pending",
-              value: orders?.filter((o: any) => o.status === "pending").length || 0,
+              value: safeOrders.filter((o: any) => o.status === "pending").length,
               color: "bg-amber-500",
               icon: Clock,
               iconColor: "text-amber-600",
@@ -80,7 +92,7 @@ export default async function AdminOrdersPage() {
             {
               label: "Processing",
               value:
-                orders?.filter((o: any) => o.status === "processing").length || 0,
+                safeOrders.filter((o: any) => o.status === "processing").length,
               color: "bg-purple-500",
               icon: Package,
               iconColor: "text-purple-600",
@@ -89,7 +101,7 @@ export default async function AdminOrdersPage() {
             {
               label: "Completed",
               value:
-                orders?.filter((o: any) => o.status === "completed").length || 0,
+                safeOrders.filter((o: any) => o.status === "completed").length,
               color: "bg-green-500",
               icon: CheckCircle,
               iconColor: "text-green-600",
@@ -98,9 +110,12 @@ export default async function AdminOrdersPage() {
             {
               label: "Revenue",
               value: `Rs. ${
-                orders
-                  ?.filter((o: any) => o.status === "completed")
-                  .reduce((sum: number, o: any) => sum + o.final_amount, 0)
+                safeOrders
+                  .filter((o: any) => o.status === "completed")
+                  .reduce(
+                    (sum: number, o: any) => sum + (Number(o.final_amount) || 0),
+                    0,
+                  )
                   .toLocaleString(undefined, {
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 0,
@@ -139,7 +154,10 @@ export default async function AdminOrdersPage() {
         </div>
 
         {/* Orders Table */}
-        <AdminOrdersClient initialOrders={orders || []} />
+        <AdminOrdersClient
+          initialOrders={safeOrders}
+          initialTotal={count ?? safeOrders.length}
+        />
     </div>
   );
 }

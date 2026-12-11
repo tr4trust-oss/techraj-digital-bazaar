@@ -1,5 +1,11 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { isSupabaseConfigured } from "@/lib/env";
+import {
+  MOCK_SESSION_COOKIE,
+  MockAuthSessionPayload,
+  encodeMockSession,
+} from "@/lib/supabase/mockStore";
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
@@ -71,7 +77,24 @@ export async function GET(request: Request) {
       console.error("[auth/callback] profile upsert error:", dbError?.message);
     }
 
-    return NextResponse.redirect(new URL(next, origin));
+    const res = NextResponse.redirect(new URL(next, origin));
+    if (!isSupabaseConfigured) {
+      const isHttps =
+        request.headers.get("x-forwarded-proto") === "https" ||
+        request.url.startsWith("https://");
+      res.cookies.set(
+        MOCK_SESSION_COOKIE,
+        encodeMockSession(session as unknown as MockAuthSessionPayload),
+        {
+          path: "/",
+          httpOnly: false,
+          sameSite: isHttps ? "none" : "lax",
+          secure: isHttps,
+          maxAge: 60 * 60 * 24 * 7,
+        },
+      );
+    }
+    return res;
   } catch (error: any) {
     console.error("[auth/callback] unexpected error:", error?.message);
     return NextResponse.redirect(

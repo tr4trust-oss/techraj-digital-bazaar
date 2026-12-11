@@ -25,7 +25,7 @@ export default async function AdminOrderDetailPage({
   const adminClient = createAdminClient();
 
   // Fetch Order Details using Admin Client to bypass RLS on order_items
-  const { data: order } = await adminClient
+  const { data: order, error } = await adminClient
     .from("orders")
     .select(
       `
@@ -39,6 +39,11 @@ export default async function AdminOrderDetailPage({
     )
     .eq("id", id)
     .single();
+
+  if (error && error.code !== "PGRST116") {
+    console.error("[admin/orders/[id]] Failed to load order:", error);
+    throw new Error(error.message || "Failed to load order details");
+  }
 
   // Fetch option group names for display
   let optionGroupNames: Record<string, string> = {};
@@ -106,18 +111,18 @@ export default async function AdminOrderDetailPage({
                           : "bg-blue-100 text-blue-700"
                     }`}
                 >
-                  {order.status}
+                  {order.status || "unknown"}
                 </span>
               </div>
               <div className="flex items-center gap-4 text-sm text-slate-500">
                 <span className="flex items-center gap-1.5">
                   <Calendar className="h-4 w-4" />
-                  {new Date(order.created_at).toLocaleString()}
+                  {order.created_at ? new Date(order.created_at).toLocaleString() : "N/A"}
                 </span>
                 <span className="w-1 h-1 bg-slate-300 rounded-full" />
                 <span className="flex items-center gap-1.5">
                   <CreditCard className="h-4 w-4" />
-                  {order.payment_method?.replace("_", " ").toUpperCase()}
+                  {order.payment_method ? order.payment_method.replace(/_/g, " ").toUpperCase() : "N/A"}
                 </span>
               </div>
             </div>
@@ -139,7 +144,7 @@ export default async function AdminOrderDetailPage({
                 <h3 className="font-semibold text-slate-800">Order Items</h3>
               </div>
               <div className="divide-y divide-slate-100">
-                {order.order_items.map((item: any) => (
+                {(order.order_items || []).map((item: any) => (
                   <div
                     key={item.id}
                     className="p-6 flex flex-col sm:flex-row sm:items-center gap-6 hover:bg-slate-50/50 transition-colors"
@@ -217,8 +222,8 @@ export default async function AdminOrderDetailPage({
               <div className="p-6 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
                 <span className="font-medium text-slate-600">Total Items</span>
                 <span className="font-bold text-slate-900 text-lg">
-                  {order.order_items.reduce(
-                    (sum: number, item: any) => sum + item.quantity,
+                  {(order.order_items || []).reduce(
+                    (sum: number, item: any) => sum + (Number(item.quantity) || 0),
                     0,
                   )}
                 </span>

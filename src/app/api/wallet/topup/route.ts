@@ -2,6 +2,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { after, NextResponse } from "next/server";
 import { sendAdminTopupNotificationEmail } from "@/lib/resend";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { isSupabaseConfigured } from "@/lib/env";
 
 // Only allow screenshot URLs from our own Supabase storage — prevents attacker-controlled links
 const SUPABASE_STORAGE_HOST = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -11,6 +12,12 @@ const SUPABASE_STORAGE_HOST = process.env.NEXT_PUBLIC_SUPABASE_URL
 function isAllowedScreenshotUrl(url: unknown): boolean {
   if (url == null || url === "") return true; // optional field
   if (typeof url !== "string") return false;
+  if (!isSupabaseConfigured) {
+    return (
+      url.startsWith("data:image/") ||
+      url.startsWith("https://mock.supabase.local/storage/")
+    );
+  }
   // Fail-closed: if the env var is missing we cannot validate the hostname,
   // so reject any non-empty URL rather than silently allowing all URLs (SSRF).
   if (!SUPABASE_STORAGE_HOST) return false;

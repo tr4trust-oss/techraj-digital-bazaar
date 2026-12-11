@@ -116,6 +116,33 @@ export function useSupabaseUpload({ bucket, onSuccess, onError }: UseSupabaseUpl
                 return;
             }
 
+            if (!SUPABASE_URL || SUPABASE_URL.includes("mock.supabase.local")) {
+                return new Promise<string>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        if (gen !== genRef.current) {
+                            resolve("");
+                            return;
+                        }
+                        const dataUrl = String(reader.result || "");
+                        setState({ progress: 100, isUploading: false, error: null });
+                        onSuccessRef.current?.(dataUrl);
+                        resolve(dataUrl);
+                    };
+                    reader.onerror = () => {
+                        if (gen !== genRef.current) {
+                            resolve("");
+                            return;
+                        }
+                        const msg = "Failed to read file for upload.";
+                        setState({ progress: 0, isUploading: false, error: msg });
+                        onErrorRef.current?.(new Error(msg));
+                        resolve("");
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
             return new Promise<string>((resolve) => {
                 const xhr = new XMLHttpRequest();
                 xhrRef.current = xhr;

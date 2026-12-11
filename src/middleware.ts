@@ -1,39 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  MOCK_MAINTENANCE_COOKIE,
+  MOCK_SESSION_COOKIE,
+  decodeMockSession,
+} from "@/lib/supabase/mockStore";
 
 // Per-edge-node maintenance cache — avoids a DB round-trip on every request.
 // TTL of 30 s means maintenance mode propagates to all nodes within ~30 s of toggle.
 let _mc: { active: boolean; ts: number } | null = null;
 
+const hasRealSupabase =
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+  Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) &&
+  !process.env.NEXT_PUBLIC_SUPABASE_URL!.includes("mock.supabase.local");
+
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value),
-          );
-          supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options),
-          );
-        },
-      },
-    },
-  );
 
   const { pathname } = request.nextUrl;
 
   const isAdminPage     = pathname.startsWith("/admin");
   const isAdminApiRoute = pathname.startsWith("/api/admin");
-  const isAuthApiRoute  = pathname.startsWith("/api/auth");
+  const isAuthApiRoute  = pathname.startsWith("/api/auth") || pathname.startsWith("/api/mock-supabase");
   const isMaintenancePage = pathname === "/maintenance";
   const isProtectedPage =
     pathname.startsWith("/dashboard") ||
@@ -59,6 +48,84 @@ export async function middleware(request: NextRequest) {
       .forEach((c) => res.cookies.set(c.name, c.value, c));
     return res;
   };
+
+  if (!hasRealSupabase) {
+    const isUnderMaintenance =
+      request.cookies.get(MOCK_MAINTENANCE_COOKIE)?.value === "true";
+
+    const needsAuthCheck =
+      isUnderMaintenance ||
+      isAdminPage ||
+      isAdminApiRoute ||
+      isProtectedPage ||
+      isAuthPage;
+
+    if (!needsAuthCheck) {
+      return supabaseResponse;
+    }
+
+    const session = decodeMockSession(
+      request.cookies.get(MOCK_SESSION_COOKIE)?.value,
+    );
+    const user = session?.user ?? null;
+    const role = user?.app_metadata?.role as string | undefined;
+
+    if (
+      isUnderMaintenance &&
+      !isAdminPage &&
+      !isAdminApiRoute &&
+      !isAuthPage &&
+      !isAuthApiRoute &&
+      !isMaintenancePage &&
+      role !== "admin"
+    ) {
+      if (isApiRoute) {
+        return NextResponse.json(
+          { error: "Service temporarily unavailable for maintenance" },
+          { status: 503 },
+        );
+      }
+      return redirect("/maintenance");
+    }
+
+    if (!user) {
+      if (isAdminPage || isProtectedPage) return redirect("/login");
+      if (isAdminApiRoute) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      return supabaseResponse;
+    }
+
+    if (isAdminPage && role !== "admin") return redirect("/dashboard");
+    if (isAdminApiRoute && role !== "admin") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    if (isAuthPage) return redirect("/dashboard");
+
+    return supabaseResponse;
+  }
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
+          supabaseResponse = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options),
+          );
+        },
+      },
+    },
+  );
 
   // ── Maintenance check (module-level cache, O(1) on cache hit) ────────────
   const now = Date.now();

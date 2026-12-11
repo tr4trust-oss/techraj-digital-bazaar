@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   Search,
   Filter,
@@ -14,6 +14,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ListFilter,
+  AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { useModal } from "@/hooks/useModal";
@@ -49,17 +51,21 @@ interface Order {
 
 export default function AdminOrdersClient({
   initialOrders,
+  initialTotal,
 }: {
   initialOrders: any[];
+  initialTotal?: number;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const safeInitialOrders = Array.isArray(initialOrders) ? initialOrders : [];
+  const resolvedInitialTotal = initialTotal ?? safeInitialOrders.length;
 
   const { modalState, closeModal, showConfirm } = useModal();
 
   // State
-  const [orders, setOrders] = useState(initialOrders);
+  const [orders, setOrders] = useState(safeInitialOrders);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const isFirstRender = useRef(true);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -70,11 +76,22 @@ export default function AdminOrdersClient({
   const [statusFilter, setStatusFilter] = useState("all");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(
+    Math.max(1, Math.ceil(resolvedInitialTotal / 10)),
+  );
+  const [totalCount, setTotalCount] = useState(resolvedInitialTotal);
+
+  useEffect(() => {
+    const nextOrders = Array.isArray(initialOrders) ? initialOrders : [];
+    const nextTotal = initialTotal ?? nextOrders.length;
+    setOrders(nextOrders);
+    setTotalCount(nextTotal);
+    setTotalPages(Math.max(1, Math.ceil(nextTotal / 10)));
+  }, [initialOrders, initialTotal]);
 
   const fetchOrders = async (page = currentPage) => {
     setLoading(true);
+    setFetchError(null);
     try {
       const params = new URLSearchParams({
         page: page.toString(),
@@ -84,14 +101,18 @@ export default function AdminOrdersClient({
         limit: "10",
       });
       const res = await fetch(`/api/admin/orders?${params.toString()}`);
-      const data = await res.json();
-      if (data.orders) {
-        setOrders(data.orders);
-        setTotalPages(data.totalPages);
-        setTotalCount(data.total);
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to fetch orders");
       }
-    } catch (error) {
+      if (data && Array.isArray(data.orders)) {
+        setOrders(data.orders);
+        setTotalPages(Math.max(1, data.totalPages || 1));
+        setTotalCount(data.total ?? data.orders.length);
+      }
+    } catch (error: any) {
       console.error("Fetch error:", error);
+      setFetchError(error?.message || "Failed to fetch orders");
     } finally {
       setLoading(false);
     }
@@ -203,6 +224,23 @@ export default function AdminOrdersClient({
         </div>
       </div>
 
+      {fetchError && (
+        <div className="px-4 md:px-6 py-3 bg-red-50 border-b border-red-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm text-red-700">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{fetchError}</span>
+          </div>
+          <button
+            onClick={() => fetchOrders(currentPage)}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white text-xs font-semibold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 shrink-0"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Try Again
+          </button>
+        </div>
+      )}
+
       {/* Desktop Table */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left">
@@ -238,15 +276,12 @@ export default function AdminOrdersClient({
                 >
                   <td className="px-6 py-4">
                     <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded text-sm">
-                      #{order.order_number || `LEGACY-${order.id.slice(0, 8).toUpperCase()}`}
+                      #{order.order_number || `LEGACY-${(order.id || "").slice(0, 8).toUpperCase() || "UNKNOWN"}`}
                     </span>
                     <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
-                      {new Date(order.created_at).toLocaleDateString()}
+                      {formatOrderDate(order.created_at)}
                       <span className="text-slate-300">•</span>
-                      {new Date(order.created_at).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {formatOrderTime(order.created_at)}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -259,17 +294,17 @@ export default function AdminOrdersClient({
                   </td>
                   <td className="px-6 py-4">
                     <div className="text-sm font-bold text-slate-900">
-                      Rs. {order.final_amount}
+                      Rs. {order.final_amount ?? 0}
                     </div>
                     <div className="text-xs text-slate-500 capitalize flex items-center gap-1 mt-0.5">
-                      {order.payment_method.replace("_", " ")}
+                      {formatPaymentMethod(order.payment_method)}
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <span
                       className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusStyle(order.status)}`}
                     >
-                      {order.status.toUpperCase()}
+                      {(order.status || "unknown").toUpperCase()}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-right relative">
@@ -341,10 +376,10 @@ export default function AdminOrdersClient({
             <div key={order.id} className="p-4 space-y-3 hover:bg-slate-50 transition-colors">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded text-xs shrink-0">
-                  #{order.order_number || `LEGACY-${order.id.slice(0, 8).toUpperCase()}`}
+                  #{order.order_number || `LEGACY-${(order.id || "").slice(0, 8).toUpperCase() || "UNKNOWN"}`}
                 </span>
                 <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusStyle(order.status)}`}>
-                  {order.status.toUpperCase()}
+                  {(order.status || "unknown").toUpperCase()}
                 </span>
               </div>
 
@@ -356,14 +391,13 @@ export default function AdminOrdersClient({
                   <div className="text-xs text-slate-500 truncate">{order.user?.email}</div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-bold text-slate-900 text-sm">Rs. {order.final_amount}</div>
-                  <div className="text-xs text-slate-500 capitalize">{order.payment_method.replace("_", " ")}</div>
+                  <div className="font-bold text-slate-900 text-sm">Rs. {order.final_amount ?? 0}</div>
+                  <div className="text-xs text-slate-500 capitalize">{formatPaymentMethod(order.payment_method)}</div>
                 </div>
               </div>
 
               <div className="text-xs text-slate-400">
-                {new Date(order.created_at).toLocaleDateString()}{" "}
-                {new Date(order.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                {formatOrderDate(order.created_at)} {formatOrderTime(order.created_at)}
               </div>
 
               <div className="flex gap-2 pt-1">
@@ -446,7 +480,26 @@ export default function AdminOrdersClient({
   );
 }
 
-function getStatusStyle(status: string) {
+function formatPaymentMethod(method?: string | null) {
+  if (!method || typeof method !== "string") return "N/A";
+  return method.replace(/_/g, " ");
+}
+
+function formatOrderDate(createdAt?: string | null) {
+  if (!createdAt) return "N/A";
+  const d = new Date(createdAt);
+  return Number.isNaN(d.getTime()) ? "N/A" : d.toLocaleDateString();
+}
+
+function formatOrderTime(createdAt?: string | null) {
+  if (!createdAt) return "";
+  const d = new Date(createdAt);
+  return Number.isNaN(d.getTime())
+    ? ""
+    : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function getStatusStyle(status?: string | null) {
   switch (status) {
     case "completed":
       return "bg-emerald-50 text-emerald-700 border-emerald-200";

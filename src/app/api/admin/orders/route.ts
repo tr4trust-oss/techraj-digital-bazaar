@@ -41,7 +41,7 @@ export async function GET(request: Request) {
     if (error) throw error;
 
     return NextResponse.json({
-      orders,
+      orders: orders ?? [],
       total: count || 0,
       page,
       limit,
@@ -157,7 +157,12 @@ export async function PATCH(request: Request) {
         const { data: customer } = await admin
           .from("users").select("email").eq("id", order.user_id).single();
         if (customer?.email)
-          await sendCodesDeliveredEmail(customer.email, order.order_number, order.final_amount, deliveredItems);
+          await sendCodesDeliveredEmail(
+            customer.email,
+            order.order_number || order.id,
+            order.final_amount,
+            deliveredItems,
+          );
       } catch (emailError) {
         console.error("Failed to send codes email:", emailError);
       }
@@ -170,7 +175,12 @@ export async function PATCH(request: Request) {
         const { data: customer } = await admin
           .from("users").select("email").eq("id", order.user_id).single();
         if ((customer as any)?.email)
-          await sendOrderStatusEmail((customer as any).email, order.order_number, updates.status as string, order.final_amount);
+          await sendOrderStatusEmail(
+            (customer as any).email,
+            order.order_number || order.id,
+            updates.status as string,
+            order.final_amount,
+          );
       } catch (emailError) {
         console.error("Failed to send status email:", emailError);
       }

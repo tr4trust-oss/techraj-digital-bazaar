@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function SectionError({
@@ -10,9 +11,19 @@ export default function SectionError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
   useEffect(() => {
     console.error("[admin] section error:", error);
   }, [error]);
+
+  const handleRetry = () => {
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  };
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4 p-8 text-center">
@@ -29,10 +40,11 @@ export default function SectionError({
         )}
       </div>
       <button
-        onClick={reset}
-        className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors"
+        onClick={handleRetry}
+        disabled={isPending}
+        className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-60"
       >
-        <RefreshCw className="w-4 h-4" />
+        <RefreshCw className={`w-4 h-4 ${isPending ? "animate-spin" : ""}`} />
         Try Again
       </button>
     </div>

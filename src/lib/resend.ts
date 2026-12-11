@@ -1,6 +1,19 @@
 import { Resend } from "resend";
 
-export const resend = new Resend(process.env.RESEND_API_KEY);
+export const resend: Pick<Resend, "emails"> | { emails: { send: (payload: any) => Promise<{ data: { id: string }; error: null }> } } =
+  process.env.RESEND_API_KEY
+    ? new Resend(process.env.RESEND_API_KEY)
+    : {
+        emails: {
+          send: async (payload: any) => {
+            console.info("[mock-resend] Email skipped (no RESEND_API_KEY):", {
+              to: payload?.to,
+              subject: payload?.subject,
+            });
+            return { data: { id: "mock-email-id" }, error: null };
+          },
+        },
+      };
 
 const EMAIL_FROM = "TechRaj Digital <onboarding@resend.dev>";
 

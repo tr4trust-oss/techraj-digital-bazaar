@@ -5,14 +5,10 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   // Prevent MIME-type sniffing — stops browsers from guessing content types
   { key: "X-Content-Type-Options", value: "nosniff" },
-  // Block the page from being embedded in an iframe (clickjacking protection)
-  { key: "X-Frame-Options", value: "DENY" },
   // Only send the origin as referrer on cross-origin requests
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Disable unnecessary browser features that could be abused
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
-  // Force HTTPS for 1 year, include subdomains (only effective in production)
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
   // Block reflected XSS in older browsers
   { key: "X-XSS-Protection", value: "1; mode=block" },
   // Content-Security-Policy — restrict sources of scripts, styles, images, fonts
@@ -24,9 +20,8 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-eval' 'unsafe-inline'", // unsafe-eval needed by Next.js dev; remove in prod if possible
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://ui-avatars.com https://images.unsplash.com",
+      "img-src 'self' data: blob: https:",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.resend.com",
-      "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
     ].join("; "),
@@ -34,6 +29,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   reactCompiler: true,
 
   async headers() {
@@ -61,14 +57,6 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    // Vercel Image Optimization is disabled: on the current plan the /_next/image
-    // optimizer began returning 402 (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED)
-    // once the image quota was hit, which broke every not-yet-cached product
-    // image. Serving originals straight from Supabase's CDN sidesteps Vercel's
-    // image quota entirely. Product images are already small and CDN-backed, so
-    // the loss of on-the-fly resizing/WebP is negligible. remotePatterns are kept
-    // so optimization can be re-enabled later (e.g. after a plan upgrade) without
-    // reconfiguring allowed hosts.
     unoptimized: true,
     remotePatterns: [
       {
