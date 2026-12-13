@@ -133,6 +133,7 @@ export default function AdminOrdersClient({
 
   const performStatusUpdate = async (orderId: string, newStatus: string) => {
     setUpdatingId(orderId);
+    setFetchError(null);
     try {
       const res = await fetch("/api/admin/orders", {
         method: "PATCH",
@@ -140,16 +141,26 @@ export default function AdminOrdersClient({
         body: JSON.stringify({ orderId, updates: { status: newStatus } }),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setOrders((prev) =>
-          prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o)),
+          prev.map((o) =>
+            o.id === orderId
+              ? {
+                  ...o,
+                  ...(data.order || {}),
+                  status: newStatus,
+                }
+              : o,
+          ),
         );
         setActiveMenuId(null);
       } else {
-        alert("Failed to update status. Check console.");
+        setFetchError(data.error || "Failed to update status.");
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Update failed", error);
+      setFetchError(error?.message || "Failed to update order status");
     } finally {
       setUpdatingId(null);
     }
@@ -301,11 +312,18 @@ export default function AdminOrdersClient({
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusStyle(order.status)}`}
-                    >
-                      {(order.status || "unknown").toUpperCase()}
-                    </span>
+                    <div className="flex flex-col items-start gap-1">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${getStatusStyle(order.status)}`}
+                      >
+                        {(order.status || "unknown").toUpperCase()}
+                      </span>
+                      {order.fulfillment_status && (
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1.5">
+                          Delivery: {order.fulfillment_status}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 text-right relative">
                     <button

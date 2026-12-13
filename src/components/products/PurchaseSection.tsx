@@ -58,6 +58,9 @@ export function PurchaseSection({
   // Helper function to check if variant is out of stock
   const isVariantOutOfStock = (variant: any): boolean => {
     if (!variant) return false;
+    if (typeof variant.availableKeysCount === "number") {
+      return variant.availableKeysCount <= 0;
+    }
     return variant.stock_type === "limited" && variant.stock_quantity <= 0;
   };
 
@@ -209,9 +212,13 @@ export function PurchaseSection({
                     </span>
                     <span className="text-xs font-medium text-slate-500">
                       {variant.variant_name || variant.name}
-                      {variantOutOfStock && (
+                      {variantOutOfStock ? (
                         <span className="ml-2 text-red-600 font-semibold">OUT OF STOCK</span>
-                      )}
+                      ) : typeof variant.availableKeysCount === "number" ? (
+                        <span className="ml-2 text-emerald-600 font-semibold">
+                          ({variant.availableKeysCount} keys in stock)
+                        </span>
+                      ) : null}
                     </span>
                   </div>
                   {!variantOutOfStock && selectedVariant === variant.id ? (

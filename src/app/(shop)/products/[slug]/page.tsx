@@ -126,8 +126,35 @@ export default async function ProductPage({
     relatedProducts = data || [];
   }
 
-  const sortedVariants =
-    product.variants?.sort((a: any, b: any) => a.price - b.price) || [];
+  const [{ data: digitalConfig }, { data: availableDigitalKeys }] = await Promise.all([
+    supabase
+      .from("digital_products")
+      .select("id, category_type, delivery_mode, auto_delivery_enabled")
+      .eq("product_id", product.id)
+      .maybeSingle(),
+    supabase
+      .from("digital_keys")
+      .select("id, variant_id")
+      .eq("product_id", product.id)
+      .eq("status", "available"),
+  ]);
+
+  const usesDigitalKeys =
+    digitalConfig &&
+    (digitalConfig.delivery_mode === "key_inventory" ||
+      digitalConfig.delivery_mode === "hybrid");
+
+  const sortedVariants = (product.variants || [])
+    .map((v: any) => {
+      if (usesDigitalKeys) {
+        const count = (availableDigitalKeys ?? []).filter(
+          (k: any) => k.variant_id === v.id || k.variant_id === null,
+        ).length;
+        return { ...v, availableKeysCount: count };
+      }
+      return v;
+    })
+    .sort((a: any, b: any) => a.price - b.price);
 
   const productJsonLd = {
     "@context": "https://schema.org",

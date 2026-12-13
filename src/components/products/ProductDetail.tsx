@@ -53,15 +53,17 @@ export function ProductDetail({ product }: ProductDetailProps) {
       setShowOutOfStockModal(true);
       return;
     }
-    
-    addItem({
-      productId: product.id,
-      productName: product.name,
-      variantId: selectedVariant.id,
-      variantName: selectedVariant.variant_name,
-      price: selectedVariant.price,
-      imageUrl: product.featured_image,
-    });
+
+    for (let i = 0; i < quantity; i++) {
+      addItem({
+        productId: product.id,
+        productName: product.name,
+        variantId: selectedVariant.id,
+        variantName: selectedVariant.variant_name,
+        price: selectedVariant.price,
+        imageUrl: product.featured_image,
+      });
+    }
   };
 
   const handleBuyNow = () => {
@@ -85,9 +87,18 @@ export function ProductDetail({ product }: ProductDetailProps) {
       )
     : 0;
 
+  const maxStock =
+    typeof selectedVariant?.availableKeysCount === "number"
+      ? selectedVariant.availableKeysCount
+      : selectedVariant?.stock_type === "limited"
+        ? selectedVariant.stock_quantity
+        : 99;
+
   const isOutOfStock =
-    selectedVariant?.stock_type === "limited" &&
-    selectedVariant.stock_quantity <= 0;
+    (typeof selectedVariant?.availableKeysCount === "number" &&
+      selectedVariant.availableKeysCount <= 0) ||
+    (selectedVariant?.stock_type === "limited" &&
+      selectedVariant.stock_quantity <= 0);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
@@ -220,7 +231,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
               </button>
               <span className="flex-1 text-center font-medium">{quantity}</span>
               <button
-                onClick={() => setQuantity(quantity + 1)}
+                onClick={() => setQuantity(Math.min(Math.max(1, maxStock), quantity + 1))}
                 className="flex-1 px-2 py-3 hover:bg-slate-50 text-slate-600"
               >
                 +

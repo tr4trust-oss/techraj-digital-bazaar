@@ -16,6 +16,10 @@ import {
   Sliders,
   Tag,
   X,
+  KeyRound,
+  FileDown,
+  Activity,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/lib/providers/AuthProvider";
 import { useRouter } from "next/navigation";
@@ -25,6 +29,10 @@ const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
   { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { name: "Products", href: "/admin/products", icon: Package },
+  { name: "Digital System", href: "/admin/digital", icon: Sparkles },
+  { name: "Digital Keys", href: "/admin/digital/keys", icon: KeyRound },
+  { name: "Digital Downloads", href: "/admin/digital/downloads", icon: FileDown },
+  { name: "Delivery Logs", href: "/admin/digital/logs", icon: Activity },
   { name: "Product Options", href: "/admin/options", icon: Sliders },
   { name: "Categories", href: "/admin/categories", icon: Layers }, // Added
   { name: "Users", href: "/admin/users", icon: Users },

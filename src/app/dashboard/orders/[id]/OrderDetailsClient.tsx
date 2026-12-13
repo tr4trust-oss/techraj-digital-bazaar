@@ -15,6 +15,8 @@ import {
   ExternalLink,
   ChevronLeft,
   Upload,
+  KeyRound,
+  FileDown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useSupabaseUpload } from "@/hooks/useSupabaseUpload";
@@ -61,11 +63,33 @@ interface Order {
   order_items: OrderItem[];
 }
 
-interface OrderDetailsClientProps {
-  order: Order;
+interface DigitalDeliveryView {
+  id: string;
+  order_id: string;
+  order_item_id: string;
+  delivery_type: "digital_key" | "digital_download";
+  delivered_key_snapshot?: string | null;
+  delivered_url_snapshot?: string | null;
+  delivered_file_name_snapshot?: string | null;
+  delivered_file_size_snapshot?: number | null;
+  delivered_version?: number | null;
+  instructions_snapshot?: string | null;
+  delivered_at?: string | null;
+  hasFile?: boolean;
+  downloadUrl?: string | null;
+  product?: { id: string; name: string; slug?: string } | null;
+  variant?: { id: string; variant_name: string } | null;
 }
 
-export default function OrderDetailsClient({ order }: OrderDetailsClientProps) {
+interface OrderDetailsClientProps {
+  order: Order;
+  digitalDeliveries?: DigitalDeliveryView[];
+}
+
+export default function OrderDetailsClient({
+  order,
+  digitalDeliveries = [],
+}: OrderDetailsClientProps) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [supabase] = useState(() => createClient());
   const router = useRouter();
@@ -237,6 +261,111 @@ export default function OrderDetailsClient({ order }: OrderDetailsClientProps) {
               ))}
             </div>
           </div>
+
+          {/* Digital Delivery Panel */}
+          {order.payment_status !== "paid" ? (
+            <div className="bg-amber-50 rounded-2xl border border-amber-200 p-6 flex items-start gap-3">
+              <Clock className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+              <div>
+                <h3 className="font-bold text-amber-900 text-sm">
+                  Pending Payment Verification
+                </h3>
+                <p className="text-xs text-amber-800 mt-1">
+                  Your digital keys, software downloads, or course links will appear here
+                  automatically and be sent to your email once our team verifies your payment.
+                </p>
+              </div>
+            </div>
+          ) : digitalDeliveries.length > 0 ? (
+            <div className="bg-white rounded-2xl shadow-sm border border-emerald-200 overflow-hidden">
+              <div className="px-6 py-4 bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-100 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <KeyRound className="h-5 w-5 text-emerald-600" />
+                  <h3 className="font-bold text-slate-900">Digital Delivery</h3>
+                </div>
+                <span className="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                  Delivered ({digitalDeliveries.length})
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {digitalDeliveries.map((d, idx) => (
+                  <div key={d.id} className="p-6 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-slate-900 text-sm">
+                          {d.product?.name || "Digital Product"}
+                          {d.variant?.variant_name ? ` — ${d.variant.variant_name}` : ""}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {d.delivery_type === "digital_key"
+                            ? `Key / Code #${idx + 1}`
+                            : `${d.delivered_file_name_snapshot || "Digital Download"}${
+                                d.delivered_version ? ` (v${d.delivered_version})` : ""
+                              }`}
+                        </p>
+                      </div>
+                      <span className="text-[11px] text-slate-400">
+                        {d.delivered_at ? new Date(d.delivered_at).toLocaleString() : ""}
+                      </span>
+                    </div>
+
+                    {d.delivery_type === "digital_key" && d.delivered_key_snapshot && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+                        <code className="font-mono font-bold text-emerald-950 text-base break-all select-all">
+                          {d.delivered_key_snapshot}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyCode(d.delivered_key_snapshot!)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors shrink-0"
+                        >
+                          {copiedCode === d.delivered_key_snapshot ? (
+                            <>
+                              <CheckCircle className="w-3.5 h-3.5" /> Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" /> Copy Key
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {d.delivery_type === "digital_download" && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        {d.downloadUrl && (
+                          <a
+                            href={d.downloadUrl}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors"
+                          >
+                            <FileDown className="w-4 h-4" /> Download File
+                          </a>
+                        )}
+                        {d.delivered_url_snapshot && (
+                          <a
+                            href={d.delivered_url_snapshot}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition-colors"
+                          >
+                            <ExternalLink className="w-4 h-4" /> Open Access Link
+                          </a>
+                        )}
+                      </div>
+                    )}
+
+                    {d.instructions_snapshot && (
+                      <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <span className="font-bold text-slate-700">Instructions: </span>
+                        {d.instructions_snapshot}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {/* Items */}
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">

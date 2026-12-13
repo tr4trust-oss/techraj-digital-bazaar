@@ -324,3 +324,187 @@ export const sendOrderStatusEmail = async (
     console.error("Order Status Email Error:", error);
   }
 };
+
+export interface DigitalKeyEmailItem {
+  productName: string;
+  variantName: string;
+  quantity: number;
+  keys: string[];
+  instructions?: string | null;
+}
+
+export interface DigitalDownloadEmailItem {
+  productName: string;
+  variantName: string;
+  title: string;
+  assetType: "file" | "external_url";
+  downloadUrl?: string | null;
+  externalUrl?: string | null;
+  fileName?: string | null;
+  instructions?: string | null;
+}
+
+export interface EmailSendResult {
+  success: boolean;
+  messageId?: string;
+  error?: string;
+}
+
+function sanitizeHttpUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/")) {
+    return trimmed;
+  }
+  return null;
+}
+
+export const sendDigitalKeyDeliveryEmail = async (opts: {
+  email: string;
+  customerName?: string | null;
+  orderId: string;
+  orderNumber: string;
+  amount: number;
+  items: DigitalKeyEmailItem[];
+  baseUrl?: string;
+}): Promise<EmailSendResult> => {
+  if (!opts.email) return { success: false, error: "Missing recipient email" };
+  const appUrl = (opts.baseUrl || process.env.NEXT_PUBLIC_APP_URL || "https://www.techrajshop.com").replace(/\/$/, "");
+  const orderLink = `${appUrl}/dashboard/orders/${encodeURIComponent(opts.orderId)}`;
+  const keysLink = `${appUrl}/dashboard/digital-keys`;
+
+  try {
+    const res = await resend.emails.send({
+      from: EMAIL_FROM,
+      to: opts.email,
+      subject: `Your Digital Gift Card / Product Has Been Delivered! (${opts.orderNumber})`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; max-width: 620px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #ffffff;">
+          <div style="background: linear-gradient(135deg, #4f46e5, #7c3aed); padding: 24px 28px; color: #ffffff;">
+            <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85;">Instant Digital Delivery</p>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 700;">Your Digital Keys Are Ready</h1>
+          </div>
+          <div style="padding: 24px 28px;">
+            <p style="margin: 0 0 16px; color: #475569; font-size: 15px;">
+              Hi ${escapeHtml(opts.customerName || "Customer")}, thank you for ordering with TechRaj Digital Shop. Your order <strong>#${escapeHtml(opts.orderNumber)}</strong> (Rs. ${opts.amount.toFixed(2)}) has been fulfilled.
+            </p>
+            ${opts.items
+              .map(
+                (item) => `
+              <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #f8fafc;">
+                <div style="font-weight: 700; font-size: 16px; color: #0f172a;">${escapeHtml(item.productName)}</div>
+                <div style="color: #64748b; font-size: 13px; margin: 4px 0 12px;">${escapeHtml(item.variantName)} &times; ${escapeHtml(item.quantity)}</div>
+                ${item.keys
+                  .map(
+                    (k, idx) => `
+                  <div style="background: #ecfdf5; border: 1px dashed #10b981; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px;">
+                    <div style="font-size: 11px; text-transform: uppercase; color: #047857; font-weight: 700; margin-bottom: 4px;">Key #${idx + 1}</div>
+                    <div style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 700; color: #065f46; word-break: break-all;">${escapeHtml(k)}</div>
+                  </div>
+                `,
+                  )
+                  .join("")}
+                ${
+                  item.instructions
+                    ? `<div style="margin-top: 10px; font-size: 13px; color: #334155; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;"><strong>Redemption Instructions:</strong> ${escapeHtml(item.instructions)}</div>`
+                    : ""
+                }
+              </div>
+            `,
+              )
+              .join("")}
+            <div style="text-align: center; margin-top: 24px;">
+              <a href="${escapeHtml(orderLink)}" style="display: inline-block; background: #4f46e5; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin-right: 8px;">View Order Details</a>
+              <a href="${escapeHtml(keysLink)}" style="display: inline-block; background: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">My Digital Keys</a>
+            </div>
+            <p style="margin-top: 24px; font-size: 12px; color: #94a3b8; text-align: center;">
+              Keep your digital keys private. Contact techraj687yt@gmail.com if you need assistance.
+            </p>
+          </div>
+        </div>
+      `,
+    });
+
+    if ((res as any)?.error) {
+      return { success: false, error: (res as any).error?.message || "Resend error" };
+    }
+    return { success: true, messageId: (res as any)?.data?.id };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Failed to send email" };
+  }
+};
+
+export const sendDigitalDownloadDeliveryEmail = async (opts: {
+  email: string;
+  customerName?: string | null;
+  orderId: string;
+  orderNumber: string;
+  amount: number;
+  items: DigitalDownloadEmailItem[];
+  baseUrl?: string;
+}): Promise<EmailSendResult> => {
+  if (!opts.email) return { success: false, error: "Missing recipient email" };
+  const appUrl = (opts.baseUrl || process.env.NEXT_PUBLIC_APP_URL || "https://www.techrajshop.com").replace(/\/$/, "");
+  const orderLink = `${appUrl}/dashboard/orders/${encodeURIComponent(opts.orderId)}`;
+  const downloadsLink = `${appUrl}/dashboard/downloads`;
+
+  try {
+    const res = await resend.emails.send({
+      from: EMAIL_FROM,
+      to: opts.email,
+      subject: `Your Digital Product Is Ready to Download! (${opts.orderNumber})`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #0f172a; max-width: 620px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #ffffff;">
+          <div style="background: linear-gradient(135deg, #0ea5e9, #4f46e5); padding: 24px 28px; color: #ffffff;">
+            <p style="margin: 0 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85;">Digital Downloads &amp; Courses</p>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 700;">Your Digital Product Is Ready!</h1>
+          </div>
+          <div style="padding: 24px 28px;">
+            <p style="margin: 0 0 16px; color: #475569; font-size: 15px;">
+              Hi ${escapeHtml(opts.customerName || "Customer")}, thank you for your purchase. Order <strong>#${escapeHtml(opts.orderNumber)}</strong> (Rs. ${opts.amount.toFixed(2)}) is now unlocked in your account.
+            </p>
+            ${opts.items
+              .map((item) => {
+                const safeDownload = sanitizeHttpUrl(item.downloadUrl);
+                const safeExternal = sanitizeHttpUrl(item.externalUrl);
+                return `
+              <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #f8fafc;">
+                <div style="font-weight: 700; font-size: 16px; color: #0f172a;">${escapeHtml(item.productName)}</div>
+                <div style="color: #64748b; font-size: 13px; margin: 4px 0 12px;">${escapeHtml(item.title)} (${escapeHtml(item.variantName)})</div>
+                ${
+                  safeDownload
+                    ? `<div style="margin-bottom: 10px;"><a href="${escapeHtml(safeDownload)}" style="display: inline-block; background: #059669; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px;">Download ${escapeHtml(item.fileName || "File")}</a></div>`
+                    : ""
+                }
+                ${
+                  safeExternal
+                    ? `<div style="margin-bottom: 10px;"><a href="${escapeHtml(safeExternal)}" style="display: inline-block; background: #4f46e5; color: #ffffff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 13px;">Open Access Link</a></div>`
+                    : ""
+                }
+                ${
+                  item.instructions
+                    ? `<div style="margin-top: 8px; font-size: 13px; color: #334155; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;"><strong>Access Instructions:</strong> ${escapeHtml(item.instructions)}</div>`
+                    : ""
+                }
+              </div>
+            `;
+              })
+              .join("")}
+            <div style="text-align: center; margin-top: 24px;">
+              <a href="${escapeHtml(downloadsLink)}" style="display: inline-block; background: #0f172a; color: #ffffff; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; margin-right: 8px;">Go to My Downloads</a>
+              <a href="${escapeHtml(orderLink)}" style="display: inline-block; background: #e2e8f0; color: #0f172a; padding: 12px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">View Order</a>
+            </div>
+          </div>
+        </div>
+      `,
+    });
+
+    if ((res as any)?.error) {
+      return { success: false, error: (res as any).error?.message || "Resend error" };
+    }
+    return { success: true, messageId: (res as any)?.data?.id };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Failed to send email" };
+  }
+};
+

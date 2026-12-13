@@ -36,7 +36,13 @@ type TableName =
   | "order_items"
   | "topup_requests"
   | "wallet_transactions"
-  | "site_settings";
+  | "site_settings"
+  | "digital_products"
+  | "digital_keys"
+  | "digital_download_assets"
+  | "digital_deliveries"
+  | "fulfillment_logs"
+  | "email_delivery_logs";
 
 interface MockDatabase {
   categories: any[];
@@ -54,6 +60,12 @@ interface MockDatabase {
   topup_requests: any[];
   wallet_transactions: any[];
   site_settings: any[];
+  digital_products: any[];
+  digital_keys: any[];
+  digital_download_assets: any[];
+  digital_deliveries: any[];
+  fulfillment_logs: any[];
+  email_delivery_logs: any[];
   passwords: Record<string, string>;
   storage: Record<string, Record<string, { dataUrl: string; contentType: string }>>;
 }
@@ -63,6 +75,8 @@ const CAT_GIFT_ID = "11111111-1111-4111-8111-111111111102";
 const CAT_OTT_ID = "11111111-1111-4111-8111-111111111103";
 const CAT_VPN_ID = "11111111-1111-4111-8111-111111111104";
 const CAT_SOFT_ID = "11111111-1111-4111-8111-111111111105";
+const CAT_DIGI_GIFT_ID = "11111111-1111-4111-8111-111111111106";
+const CAT_DIGI_DOWN_ID = "11111111-1111-4111-8111-111111111107";
 
 const PROD_FF_ID = "22222222-2222-4222-8222-222222222201";
 const PROD_PUBG_ID = "22222222-2222-4222-8222-222222222202";
@@ -72,6 +86,9 @@ const PROD_NORD_ID = "22222222-2222-4222-8222-222222222205";
 const PROD_ML_ID = "22222222-2222-4222-8222-222222222206";
 const PROD_CANVA_ID = "22222222-2222-4222-8222-222222222207";
 const PROD_GP_ID = "22222222-2222-4222-8222-222222222208";
+const PROD_PLAYSTATION_ID = "22222222-2222-4222-8222-222222222209";
+const PROD_COURSE_ID = "22222222-2222-4222-8222-222222222210";
+const PROD_EBOOK_ID = "22222222-2222-4222-8222-222222222211";
 
 const VAR_FF_100 = "33333333-3333-4333-8333-333333333301";
 const VAR_FF_520 = "33333333-3333-4333-8333-333333333302";
@@ -84,15 +101,25 @@ const VAR_NORD_1Y = "33333333-3333-4333-8333-333333333308";
 const VAR_ML_86 = "33333333-3333-4333-8333-333333333309";
 const VAR_CANVA_1Y = "33333333-3333-4333-8333-333333333310";
 const VAR_GP_10 = "33333333-3333-4333-8333-333333333311";
+const VAR_PSN_10 = "33333333-3333-4333-8333-333333333312";
+const VAR_COURSE_PRO = "33333333-3333-4333-8333-333333333313";
+const VAR_EBOOK_STD = "33333333-3333-4333-8333-333333333314";
 
 const USER_DEMO_ID = "44444444-4444-4444-8444-444444444401";
 const USER_ADMIN_ID = "44444444-4444-4444-8444-444444444402";
+const USER_DEMO2_ID = "44444444-4444-4444-8444-444444444403";
 
 const ORDER_1_ID = "55555555-5555-4555-8555-555555555501";
 const ORDER_2_ID = "55555555-5555-4555-8555-555555555502";
 
 const OPT_GROUP_UID_ID = "66666666-6666-4666-8666-666666666601";
 const OPT_GROUP_REGION_ID = "66666666-6666-4666-8666-666666666602";
+
+const DP_STEAM_ID = "d1111111-1111-4111-8111-111111111101";
+const DP_GP_ID = "d1111111-1111-4111-8111-111111111102";
+const DP_PSN_ID = "d1111111-1111-4111-8111-111111111103";
+const DP_COURSE_ID = "d1111111-1111-4111-8111-111111111104";
+const DP_EBOOK_ID = "d1111111-1111-4111-8111-111111111105";
 
 function createInitialDb(): MockDatabase {
   const now = new Date().toISOString();
@@ -152,7 +179,32 @@ function createInitialDb(): MockDatabase {
         description: "Premium software licenses and productivity tools",
         icon: "💻",
         parent_id: null,
+        category_kind: "general",
         sort_order: 5,
+        is_active: true,
+        created_at: earlier,
+      },
+      {
+        id: CAT_DIGI_GIFT_ID,
+        name: "Digital Gift Cards & Keys",
+        slug: "digital-gift-cards-keys",
+        description: "PlayStation, Xbox, Google Play, Apple, Steam & software activation keys",
+        icon: "🎫",
+        parent_id: null,
+        category_kind: "gift_card_key",
+        sort_order: 6,
+        is_active: true,
+        created_at: earlier,
+      },
+      {
+        id: CAT_DIGI_DOWN_ID,
+        name: "Digital Software, Courses & Downloads",
+        slug: "digital-software-courses-downloads",
+        description: "Online courses, e-books, PDF guides, ZIP packs & digital software",
+        icon: "📥",
+        parent_id: null,
+        category_kind: "software_download",
+        sort_order: 7,
         is_active: true,
         created_at: earlier,
       },
@@ -325,7 +377,7 @@ function createInitialDb(): MockDatabase {
         slug: "google-play-gift-card-us",
         description:
           "Official US Google Play digital voucher code for Android apps, games, books, and in-app purchases.",
-        category_id: CAT_GIFT_ID,
+        category_id: CAT_DIGI_GIFT_ID,
         featured_image:
           "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=800&h=600&fit=crop",
         gallery_images: [],
@@ -339,6 +391,75 @@ function createInitialDb(): MockDatabase {
         auto_generate_combinations: false,
         min_price: 1450,
         max_price: 1450,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: PROD_PLAYSTATION_ID,
+        name: "PlayStation Network Gift Card ($10 US)",
+        slug: "playstation-gift-card-us-10",
+        description:
+          "Official PlayStation Store USD voucher code. Instant automated key delivery to your dashboard and email.",
+        category_id: CAT_DIGI_GIFT_ID,
+        featured_image:
+          "https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?w=800&h=600&fit=crop",
+        gallery_images: [],
+        is_featured: true,
+        is_active: true,
+        has_variants: true,
+        requires_manual_delivery: false,
+        delivery_instructions: "Open PlayStation Store -> Redeem Codes -> Enter your 12-digit voucher.",
+        ppom_enabled: false,
+        legacy_variants_enabled: true,
+        auto_generate_combinations: false,
+        min_price: 1480,
+        max_price: 1480,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: PROD_COURSE_ID,
+        name: "Full-Stack Next.js & Supabase Masterclass",
+        slug: "fullstack-nextjs-supabase-course",
+        description:
+          "Complete video course + private Notion syllabus and project starter templates with lifetime access.",
+        category_id: CAT_DIGI_DOWN_ID,
+        featured_image:
+          "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&h=600&fit=crop",
+        gallery_images: [],
+        is_featured: true,
+        is_active: true,
+        has_variants: true,
+        requires_manual_delivery: false,
+        delivery_instructions: "Click the course portal link in your order dashboard to enroll immediately.",
+        ppom_enabled: false,
+        legacy_variants_enabled: true,
+        auto_generate_combinations: false,
+        min_price: 799,
+        max_price: 799,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: PROD_EBOOK_ID,
+        name: "Creator UI Kit & Digital Launch Guide (PDF + Assets)",
+        slug: "creator-ui-kit-pdf-guide",
+        description:
+          "Downloadable digital handbook PDF with templates and design checklists. Instant secure download after checkout.",
+        category_id: CAT_DIGI_DOWN_ID,
+        featured_image:
+          "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&h=600&fit=crop",
+        gallery_images: [],
+        is_featured: false,
+        is_active: true,
+        has_variants: true,
+        requires_manual_delivery: false,
+        delivery_instructions: "Use the secure Download button in My Downloads or your Order Details page.",
+        ppom_enabled: false,
+        legacy_variants_enabled: true,
+        auto_generate_combinations: false,
+        min_price: 399,
+        max_price: 399,
         created_at: now,
         updated_at: now,
       },
@@ -483,6 +604,45 @@ function createInitialDb(): MockDatabase {
         sku: "GP-US-10",
         stock_type: "codes",
         stock_quantity: 14,
+        is_active: true,
+        sort_order: 1,
+        created_at: earlier,
+      },
+      {
+        id: VAR_PSN_10,
+        product_id: PROD_PLAYSTATION_ID,
+        variant_name: "$10 PSN Code",
+        price: 1480,
+        original_price: 1600,
+        sku: "PSN-US-10",
+        stock_type: "codes",
+        stock_quantity: 5,
+        is_active: true,
+        sort_order: 1,
+        created_at: earlier,
+      },
+      {
+        id: VAR_COURSE_PRO,
+        product_id: PROD_COURSE_ID,
+        variant_name: "Lifetime Course Access",
+        price: 799,
+        original_price: 1499,
+        sku: "COURSE-NEXT-PRO",
+        stock_type: "unlimited",
+        stock_quantity: 99,
+        is_active: true,
+        sort_order: 1,
+        created_at: earlier,
+      },
+      {
+        id: VAR_EBOOK_STD,
+        product_id: PROD_EBOOK_ID,
+        variant_name: "PDF Handbook + Bundle",
+        price: 399,
+        original_price: 699,
+        sku: "EBOOK-UI-PDF",
+        stock_type: "unlimited",
+        stock_quantity: 99,
         is_active: true,
         sort_order: 1,
         created_at: earlier,
@@ -717,6 +877,21 @@ function createInitialDb(): MockDatabase {
         created_at: earlier,
         updated_at: now,
       },
+      {
+        id: USER_DEMO2_ID,
+        email: "buyer2@techrajshop.com",
+        username: "second_buyer",
+        full_name: "Second Customer",
+        avatar_url: null,
+        phone: "+977 9800000002",
+        wallet_balance: 10000,
+        role: "user",
+        referral_code: "TECHDEMO2",
+        referred_by: null,
+        email_verified: true,
+        created_at: earlier,
+        updated_at: now,
+      },
     ],
     orders: [
       {
@@ -728,6 +903,9 @@ function createInitialDb(): MockDatabase {
         final_amount: 145,
         promo_code: null,
         status: "completed",
+        fulfillment_status: "fulfilled",
+        fulfilled_at: yesterday,
+        email_sent_at: yesterday,
         payment_method: "wallet",
         payment_status: "paid",
         payment_screenshot_url: null,
@@ -749,6 +927,9 @@ function createInitialDb(): MockDatabase {
         final_amount: 400,
         promo_code: "SAVE50",
         status: "pending",
+        fulfillment_status: "pending",
+        fulfilled_at: null,
+        email_sent_at: null,
         payment_method: "esewa",
         payment_status: "pending",
         payment_screenshot_url: null,
@@ -887,11 +1068,255 @@ function createInitialDb(): MockDatabase {
         updated_at: now,
       },
     ],
+    digital_products: [
+      {
+        id: DP_STEAM_ID,
+        product_id: PROD_STEAM_ID,
+        category_type: "gift_card_key",
+        delivery_mode: "key_inventory",
+        auto_delivery_enabled: true,
+        allow_partial_fulfillment: false,
+        low_stock_threshold: 3,
+        instructions: "Open Steam -> Games -> Redeem a Steam Wallet Code and enter your key.",
+        created_at: earlier,
+        updated_at: now,
+      },
+      {
+        id: DP_GP_ID,
+        product_id: PROD_GP_ID,
+        category_type: "gift_card_key",
+        delivery_mode: "key_inventory",
+        auto_delivery_enabled: true,
+        allow_partial_fulfillment: false,
+        low_stock_threshold: 3,
+        instructions: "Open Google Play Store -> Payments & subscriptions -> Redeem code.",
+        created_at: earlier,
+        updated_at: now,
+      },
+      {
+        id: DP_PSN_ID,
+        product_id: PROD_PLAYSTATION_ID,
+        category_type: "gift_card_key",
+        delivery_mode: "key_inventory",
+        auto_delivery_enabled: true,
+        allow_partial_fulfillment: false,
+        low_stock_threshold: 3,
+        instructions: "Open PlayStation Store -> Redeem Codes -> Enter your 12-digit voucher.",
+        created_at: earlier,
+        updated_at: now,
+      },
+      {
+        id: DP_COURSE_ID,
+        product_id: PROD_COURSE_ID,
+        category_type: "software_download",
+        delivery_mode: "external_link",
+        auto_delivery_enabled: true,
+        allow_partial_fulfillment: false,
+        low_stock_threshold: 0,
+        instructions: "Use the course access portal link below and sign in with your purchase email.",
+        created_at: earlier,
+        updated_at: now,
+      },
+      {
+        id: DP_EBOOK_ID,
+        product_id: PROD_EBOOK_ID,
+        category_type: "software_download",
+        delivery_mode: "file_download",
+        auto_delivery_enabled: true,
+        allow_partial_fulfillment: false,
+        low_stock_threshold: 0,
+        instructions: "Click Download File to save your PDF handbook & assets.",
+        created_at: earlier,
+        updated_at: now,
+      },
+    ],
+    digital_keys: [
+      {
+        id: "e1111111-1111-4111-8111-111111111101",
+        digital_product_id: DP_STEAM_ID,
+        product_id: PROD_STEAM_ID,
+        variant_id: VAR_STEAM_10,
+        key_value: "STEAM10-ALPHA-1001-XK92",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111102",
+        digital_product_id: DP_STEAM_ID,
+        product_id: PROD_STEAM_ID,
+        variant_id: VAR_STEAM_10,
+        key_value: "STEAM10-BETA-1002-ZM47",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111103",
+        digital_product_id: DP_STEAM_ID,
+        product_id: PROD_STEAM_ID,
+        variant_id: VAR_STEAM_10,
+        key_value: "STEAM10-GAMMA-1003-QP18",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111104",
+        digital_product_id: DP_STEAM_ID,
+        product_id: PROD_STEAM_ID,
+        variant_id: VAR_STEAM_10,
+        key_value: "STEAM10-DELTA-1004-WN55",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111105",
+        digital_product_id: DP_STEAM_ID,
+        product_id: PROD_STEAM_ID,
+        variant_id: VAR_STEAM_10,
+        key_value: "STEAM10-EPSILON-1005-RT83",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111106",
+        digital_product_id: DP_GP_ID,
+        product_id: PROD_GP_ID,
+        variant_id: VAR_GP_10,
+        key_value: "GPLAY10-US-9921-ABCD",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111107",
+        digital_product_id: DP_PSN_ID,
+        product_id: PROD_PLAYSTATION_ID,
+        variant_id: VAR_PSN_10,
+        key_value: "PSN10-US-4412-9087",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "e1111111-1111-4111-8111-111111111108",
+        digital_product_id: DP_PSN_ID,
+        product_id: PROD_PLAYSTATION_ID,
+        variant_id: VAR_PSN_10,
+        key_value: "PSN10-US-5590-1234",
+        status: "available",
+        reserved_at: null,
+        sold_at: null,
+        order_id: null,
+        order_item_id: null,
+        customer_id: null,
+        notes: "Initial stock",
+        created_at: earlier,
+        updated_at: earlier,
+      },
+    ],
+    digital_download_assets: [
+      {
+        id: "f1111111-1111-4111-8111-111111111101",
+        digital_product_id: DP_COURSE_ID,
+        product_id: PROD_COURSE_ID,
+        variant_id: VAR_COURSE_PRO,
+        asset_type: "external_url",
+        title: "Course Portal & Video Modules",
+        storage_bucket: null,
+        storage_path: null,
+        file_name: null,
+        file_size: null,
+        mime_type: null,
+        external_url: "https://learn.techrajshop.com/courses/fullstack-nextjs-supabase",
+        version: 1,
+        is_active: true,
+        created_at: earlier,
+        updated_at: earlier,
+      },
+      {
+        id: "f1111111-1111-4111-8111-111111111102",
+        digital_product_id: DP_EBOOK_ID,
+        product_id: PROD_EBOOK_ID,
+        variant_id: VAR_EBOOK_STD,
+        asset_type: "file",
+        title: "Creator UI Kit & Digital Launch Guide.pdf",
+        storage_bucket: "digital-downloads",
+        storage_path: "downloads/creator-ui-kit-guide.pdf",
+        file_name: "creator-ui-kit-guide.pdf",
+        file_size: 462,
+        mime_type: "application/pdf",
+        external_url: null,
+        version: 1,
+        is_active: true,
+        created_at: earlier,
+        updated_at: earlier,
+      },
+    ],
+    digital_deliveries: [],
+    fulfillment_logs: [],
+    email_delivery_logs: [],
     passwords: {
       "demo@techrajshop.com": "demo1234",
       "admin@techrajshop.com": "admin1234",
+      "buyer2@techrajshop.com": "demo1234",
     },
-    storage: {},
+    storage: {
+      "digital-downloads": {
+        "downloads/creator-ui-kit-guide.pdf": {
+          dataUrl: `data:application/pdf;base64,${Buffer.from(
+            "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >> endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer << /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF\n",
+            "utf-8",
+          ).toString("base64")}`,
+          contentType: "application/pdf",
+        },
+      },
+    },
   };
 }
 
@@ -983,6 +1408,9 @@ function hydrateRow(
             .map((v) => hydrateRow("product_variants", v, inner, db));
           clone[alias] = vars;
         }
+      } else if (targetName === "digital_products" || alias === "digital_product") {
+        const dp = db.digital_products.find((d) => d.product_id === row.id) ?? null;
+        clone[alias] = dp ? hydrateRow("digital_products", dp, inner, db) : null;
       }
     } else if (table === "categories") {
       if (targetName === "products" || alias === "products") {
@@ -1008,11 +1436,19 @@ function hydrateRow(
         clone[alias] = db.order_items
           .filter((oi) => oi.order_id === row.id)
           .map((oi) => hydrateRow("order_items", oi, inner, db));
+      } else if (targetName === "digital_deliveries" || alias === "digital_deliveries") {
+        clone[alias] = db.digital_deliveries
+          .filter((dd) => dd.order_id === row.id)
+          .map((dd) => hydrateRow("digital_deliveries", dd, inner, db));
       }
     } else if (table === "order_items") {
       if (targetName === "product_variants" || alias === "variant") {
         const v = db.product_variants.find((pv) => pv.id === row.variant_id) ?? null;
         clone[alias] = v ? hydrateRow("product_variants", v, inner, db) : null;
+      } else if (targetName === "digital_deliveries" || alias === "digital_deliveries") {
+        clone[alias] = db.digital_deliveries
+          .filter((dd) => dd.order_item_id === row.id)
+          .map((dd) => hydrateRow("digital_deliveries", dd, inner, db));
       }
     } else if (table === "topup_requests") {
       if (targetName === "users" || alias === "user") {
@@ -1029,6 +1465,55 @@ function hydrateRow(
       if (targetName === "option_groups" || alias === "option_group") {
         const og = db.option_groups.find((g) => g.id === row.group_id) ?? null;
         clone[alias] = og ? hydrateRow("option_groups", og, inner, db) : null;
+      }
+    } else if (table === "digital_products") {
+      if (targetName === "products" || alias === "product") {
+        const prod = db.products.find((p) => p.id === row.product_id) ?? null;
+        clone[alias] = prod ? hydrateRow("products", prod, inner, db) : null;
+      }
+    } else if (table === "digital_keys") {
+      if (targetName === "products" || alias === "product") {
+        const prod = db.products.find((p) => p.id === row.product_id) ?? null;
+        clone[alias] = prod ? hydrateRow("products", prod, inner, db) : null;
+      } else if (targetName === "product_variants" || alias === "variant") {
+        const v = db.product_variants.find((pv) => pv.id === row.variant_id) ?? null;
+        clone[alias] = v ? hydrateRow("product_variants", v, inner, db) : null;
+      } else if (targetName === "users" || alias === "customer") {
+        const usr = db.users.find((u) => u.id === row.customer_id) ?? null;
+        clone[alias] = usr ? hydrateRow("users", usr, inner, db) : null;
+      } else if (targetName === "orders" || alias === "order") {
+        const ord = db.orders.find((o) => o.id === row.order_id) ?? null;
+        clone[alias] = ord ? hydrateRow("orders", ord, inner, db) : null;
+      }
+    } else if (table === "digital_download_assets") {
+      if (targetName === "products" || alias === "product") {
+        const prod = db.products.find((p) => p.id === row.product_id) ?? null;
+        clone[alias] = prod ? hydrateRow("products", prod, inner, db) : null;
+      } else if (targetName === "product_variants" || alias === "variant") {
+        const v = db.product_variants.find((pv) => pv.id === row.variant_id) ?? null;
+        clone[alias] = v ? hydrateRow("product_variants", v, inner, db) : null;
+      }
+    } else if (table === "digital_deliveries") {
+      if (targetName === "products" || alias === "product") {
+        const prod = db.products.find((p) => p.id === row.product_id) ?? null;
+        clone[alias] = prod ? hydrateRow("products", prod, inner, db) : null;
+      } else if (targetName === "product_variants" || alias === "variant") {
+        const v = db.product_variants.find((pv) => pv.id === row.variant_id) ?? null;
+        clone[alias] = v ? hydrateRow("product_variants", v, inner, db) : null;
+      } else if (targetName === "orders" || alias === "order") {
+        const ord = db.orders.find((o) => o.id === row.order_id) ?? null;
+        clone[alias] = ord ? hydrateRow("orders", ord, inner, db) : null;
+      } else if (targetName === "users" || alias === "customer") {
+        const usr = db.users.find((u) => u.id === row.customer_id) ?? null;
+        clone[alias] = usr ? hydrateRow("users", usr, inner, db) : null;
+      }
+    } else if (table === "fulfillment_logs" || table === "email_delivery_logs") {
+      if (targetName === "orders" || alias === "order") {
+        const ord = db.orders.find((o) => o.id === row.order_id) ?? null;
+        clone[alias] = ord ? hydrateRow("orders", ord, inner, db) : null;
+      } else if (targetName === "users" || alias === "customer") {
+        const usr = db.users.find((u) => u.id === row.customer_id) ?? null;
+        clone[alias] = usr ? hydrateRow("users", usr, inner, db) : null;
       }
     }
   }
@@ -1397,6 +1882,65 @@ export function executeMockRpc(fnName: string, args: Record<string, any> = {}) {
     return { data: claimed, error: null };
   }
 
+  if (fnName === "claim_digital_keys_atomic") {
+    const {
+      p_product_id,
+      p_variant_id,
+      p_quantity,
+      p_order_id,
+      p_order_item_id,
+      p_customer_id,
+    } = args;
+    const qty = Number(p_quantity || 0);
+    if (!Number.isInteger(qty) || qty < 1) {
+      return { data: null, error: { message: "INVALID_QUANTITY" } };
+    }
+    const variantMatches = db.digital_keys.filter(
+      (dk) =>
+        dk.product_id === p_product_id &&
+        dk.status === "available" &&
+        p_variant_id &&
+        dk.variant_id === p_variant_id,
+    );
+    const productWideMatches = db.digital_keys.filter(
+      (dk) =>
+        dk.product_id === p_product_id &&
+        dk.status === "available" &&
+        !dk.variant_id,
+    );
+    const available = [...variantMatches, ...productWideMatches];
+    if (available.length < qty) {
+      return { data: null, error: { message: "INSUFFICIENT_DIGITAL_KEYS" } };
+    }
+    const now = new Date().toISOString();
+    const claimed: { id: string; key_value: string }[] = [];
+    for (let i = 0; i < qty; i++) {
+      const k = available[i];
+      k.status = "sold";
+      k.sold_at = now;
+      k.reserved_at = k.reserved_at || now;
+      k.order_id = p_order_id;
+      k.order_item_id = p_order_item_id;
+      k.customer_id = p_customer_id;
+      k.updated_at = now;
+      claimed.push({ id: k.id, key_value: k.key_value });
+    }
+    return { data: claimed, error: null };
+  }
+
+  if (fnName === "claim_order_fulfillment_lock") {
+    const { p_order_id } = args;
+    const order = db.orders.find((o) => o.id === p_order_id);
+    if (!order) return { data: false, error: null };
+    const currentStatus = order.fulfillment_status || "pending";
+    if (!["pending", "failed", "partial"].includes(currentStatus)) {
+      return { data: false, error: null };
+    }
+    order.fulfillment_status = "processing";
+    order.updated_at = new Date().toISOString();
+    return { data: true, error: null };
+  }
+
   if (fnName === "deduct_wallet_balance") {
     const { user_id, amount } = args;
     const user = db.users.find((u) => u.id === user_id);
@@ -1529,7 +2073,7 @@ export function createMockServerSupabase(session: MockAuthSessionPayload | null)
           async upload(path: string, fileBuffer: ArrayBuffer, opts?: { contentType?: string }) {
             if (!db.storage[bucket]) db.storage[bucket] = {};
             const base64 = Buffer.from(fileBuffer).toString("base64");
-            const contentType = opts?.contentType || "image/png";
+            const contentType = opts?.contentType || "application/octet-stream";
             db.storage[bucket][path] = {
               dataUrl: `data:${contentType};base64,${base64}`,
               contentType,
@@ -1544,6 +2088,31 @@ export function createMockServerSupabase(session: MockAuthSessionPayload | null)
                   stored?.dataUrl ||
                   `https://mock.supabase.local/storage/v1/object/public/${bucket}/${path}`,
               },
+            };
+          },
+          async download(path: string) {
+            const stored = db.storage[bucket]?.[path];
+            if (!stored) {
+              return { data: null, error: { message: "File not found in mock storage" } };
+            }
+            const commaIdx = stored.dataUrl.indexOf(",");
+            const base64 = commaIdx >= 0 ? stored.dataUrl.slice(commaIdx + 1) : "";
+            const buffer = Buffer.from(base64, "base64");
+            return {
+              data: new Blob([buffer], { type: stored.contentType }),
+              error: null,
+            };
+          },
+          async createSignedUrl(path: string, expiresInSeconds: number) {
+            const stored = db.storage[bucket]?.[path];
+            if (!stored) {
+              return { data: null, error: { message: "File not found in mock storage" } };
+            }
+            return {
+              data: {
+                signedUrl: `https://mock.supabase.local/storage/v1/object/sign/${bucket}/${path}?expires=${expiresInSeconds}`,
+              },
+              error: null,
             };
           },
         };

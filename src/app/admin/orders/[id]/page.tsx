@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { OrderStatusManager } from "@/components/admin/OrderStatusManager";
+import { OrderDigitalFulfillmentPanel } from "@/components/admin/OrderDigitalFulfillmentPanel";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -81,6 +82,25 @@ export default async function AdminOrderDetailPage({
   }
 
   if (!order) notFound();
+
+  const [{ data: digitalDeliveries }, { data: fulfillmentLogs }, { data: emailLogs }] =
+    await Promise.all([
+      adminClient
+        .from("digital_deliveries")
+        .select("*, product:products(id, name), variant:product_variants(id, variant_name)")
+        .eq("order_id", id)
+        .order("created_at", { ascending: true }),
+      adminClient
+        .from("fulfillment_logs")
+        .select("*")
+        .eq("order_id", id)
+        .order("created_at", { ascending: false }),
+      adminClient
+        .from("email_delivery_logs")
+        .select("*")
+        .eq("order_id", id)
+        .order("updated_at", { ascending: false }),
+    ]);
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
@@ -230,6 +250,18 @@ export default async function AdminOrderDetailPage({
               </div>
             </div>
 
+            {/* Digital Delivery & Fulfillment Details */}
+            <OrderDigitalFulfillmentPanel
+              orderId={order.id}
+              orderStatus={order.status}
+              paymentStatus={order.payment_status}
+              fulfillmentStatus={order.fulfillment_status || "pending"}
+              fulfilledAt={order.fulfilled_at || null}
+              deliveries={digitalDeliveries ?? []}
+              fulfillmentLogs={fulfillmentLogs ?? []}
+              emailLogs={emailLogs ?? []}
+            />
+
             {/* Payment Proof */}
             {order.payment_screenshot_url && (
               <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -274,6 +306,7 @@ export default async function AdminOrderDetailPage({
                 <OrderStatusManager
                   orderId={order.id}
                   currentStatus={order.status}
+                  fulfillmentStatus={order.fulfillment_status || "pending"}
                 />
               </div>
             </div>
