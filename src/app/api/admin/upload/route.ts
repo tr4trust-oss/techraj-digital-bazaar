@@ -181,12 +181,29 @@ export async function POST(request: Request) {
         ? admin
         : await createClient();
 
-    const { error: uploadError } = await storageClient.storage
+    let { error: uploadError } = await storageClient.storage
       .from(requestedBucket)
       .upload(filePath, fileBuffer, {
         contentType: file.type,
         upsert: false,
       });
+
+    if (
+      uploadError &&
+      String(uploadError.message || "").toLowerCase().includes("bucket") &&
+      isSupabaseAdminConfigured
+    ) {
+      await admin.storage.createBucket(requestedBucket, {
+        public: requestedBucket === "products",
+      });
+      const retry = await storageClient.storage
+        .from(requestedBucket)
+        .upload(filePath, fileBuffer, {
+          contentType: file.type,
+          upsert: false,
+        });
+      uploadError = retry.error;
+    }
 
     if (uploadError) {
       console.error("[admin/upload] storage error:", uploadError.message);

@@ -94,17 +94,34 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer();
     const mimeType = file.type || "application/octet-stream";
 
-    const { error: uploadError } = await admin.storage
+    let { error: uploadError } = await admin.storage
       .from(storageBucket)
       .upload(storagePath, arrayBuffer, {
         contentType: mimeType,
         upsert: false,
       });
 
+    if (
+      uploadError &&
+      String(uploadError.message || "").toLowerCase().includes("bucket")
+    ) {
+      await admin.storage.createBucket(storageBucket, {
+        public: false,
+        fileSizeLimit: 104857600,
+      });
+      const retry = await admin.storage
+        .from(storageBucket)
+        .upload(storagePath, arrayBuffer, {
+          contentType: mimeType,
+          upsert: false,
+        });
+      uploadError = retry.error;
+    }
+
     if (uploadError) {
       console.error("[admin/digital/upload] storage error:", uploadError.message);
       return NextResponse.json(
-        { error: "Failed to upload file to private digital storage" },
+        { error: uploadError.message || "Failed to upload file to private digital storage" },
         { status: 500 },
       );
     }

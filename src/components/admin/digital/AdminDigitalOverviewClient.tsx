@@ -15,7 +15,11 @@ import {
   ToggleLeft,
   ToggleRight,
   TrendingUp,
+  Pencil,
+  X,
 } from "lucide-react";
+import { DigitalImageUploader } from "./DigitalImageUploader";
+import { DigitalSchemaBanner } from "./DigitalSchemaBanner";
 
 export function AdminDigitalOverviewClient() {
   const [data, setData] = useState<any>(null);
@@ -36,8 +40,23 @@ export function AdminDigitalOverviewClient() {
     categoryType: "gift_card_key",
     deliveryMode: "key_inventory",
     lowStockThreshold: "3",
+    featuredImage: "",
     instructions: "",
     description: "",
+    autoDeliveryEnabled: true,
+  });
+
+  // Edit existing digital product (including product image)
+  const [editingProduct, setEditingProduct] = useState<any>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    price: "",
+    featuredImage: "",
+    description: "",
+    instructions: "",
+    deliveryMode: "key_inventory",
+    lowStockThreshold: "3",
     autoDeliveryEnabled: true,
   });
 
@@ -99,6 +118,7 @@ export function AdminDigitalOverviewClient() {
           categoryType: form.categoryType,
           deliveryMode: form.deliveryMode,
           lowStockThreshold: Number(form.lowStockThreshold || 3),
+          featuredImage: form.featuredImage || undefined,
           instructions: form.instructions,
           description: form.description,
           autoDeliveryEnabled: form.autoDeliveryEnabled,
@@ -118,6 +138,7 @@ export function AdminDigitalOverviewClient() {
         categoryType: "gift_card_key",
         deliveryMode: "key_inventory",
         lowStockThreshold: "3",
+        featuredImage: "",
         instructions: "",
         description: "",
         autoDeliveryEnabled: true,
@@ -128,6 +149,60 @@ export function AdminDigitalOverviewClient() {
       setFeedback({ type: "error", text: err.message });
     } finally {
       setCreating(false);
+    }
+  };
+
+  const openEditModal = (product: any) => {
+    const dp = product.digital_product || {};
+    const firstPrice = product.variants?.[0]?.price ?? product.min_price ?? "";
+    setEditingProduct(product);
+    setEditForm({
+      name: product.name || "",
+      price: firstPrice !== "" ? String(firstPrice) : "",
+      featuredImage: product.featured_image || "",
+      description: product.description || "",
+      instructions: dp.instructions || product.delivery_instructions || "",
+      deliveryMode: dp.delivery_mode || "key_inventory",
+      lowStockThreshold: String(dp.low_stock_threshold ?? 3),
+      autoDeliveryEnabled: dp.auto_delivery_enabled ?? true,
+    });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    setSavingEdit(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/digital/products", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: editingProduct.id,
+          updates: {
+            name: editForm.name,
+            price: editForm.price !== "" ? Number(editForm.price) : undefined,
+            featuredImage: editForm.featuredImage,
+            description: editForm.description,
+            instructions: editForm.instructions,
+            delivery_mode: editForm.deliveryMode,
+            low_stock_threshold: Math.max(0, Number(editForm.lowStockThreshold) || 0),
+            auto_delivery_enabled: editForm.autoDeliveryEnabled,
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed to update digital product");
+      setFeedback({
+        type: "success",
+        text: `Updated "${editForm.name}" successfully!`,
+      });
+      setEditingProduct(null);
+      await loadData();
+    } catch (err: any) {
+      setFeedback({ type: "error", text: err.message });
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -189,6 +264,14 @@ export function AdminDigitalOverviewClient() {
         </div>
       </div>
 
+      <DigitalSchemaBanner
+        schemaMissing={data?.schemaMissing}
+        missingTables={data?.missingTables}
+        supabaseHost={data?.supabaseHost}
+        schemaMessage={data?.schemaMessage}
+        onRetry={loadData}
+      />
+
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-sm flex items-center gap-2 ${
@@ -222,6 +305,12 @@ export function AdminDigitalOverviewClient() {
               Close
             </button>
           </div>
+
+          <DigitalImageUploader
+            label="Product Image (upload your own)"
+            value={form.featuredImage}
+            onChange={(url) => setForm((prev) => ({ ...prev, featuredImage: url }))}
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -486,8 +575,28 @@ export function AdminDigitalOverviewClient() {
                 return (
                   <tr key={p.id} className="hover:bg-slate-50">
                     <td className="px-6 py-4">
-                      <div className="font-bold text-slate-900">{p.name}</div>
-                      <div className="text-xs text-slate-500">{p.category?.name || "Digital"}</div>
+                      <div className="flex items-center gap-3">
+                        {p.featured_image ? (
+                          <img
+                            src={p.featured_image}
+                            alt={p.name}
+                            className="h-10 w-10 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-100"
+                          />
+                        ) : (
+                          <div className="h-10 w-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                            <Package className="h-4 w-4 text-slate-400" />
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-bold text-slate-900">{p.name}</div>
+                          <div className="text-xs text-slate-500">
+                            {p.category?.name || "Digital"}
+                            {p.variants?.[0]?.price !== undefined
+                              ? ` • Rs. ${Number(p.variants[0].price).toLocaleString()}`
+                              : ""}
+                          </div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span
@@ -545,7 +654,14 @@ export function AdminDigitalOverviewClient() {
                         )}
                       </button>
                     </td>
-                    <td className="px-6 py-4 text-right space-x-2">
+                    <td className="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(p)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200"
+                      >
+                        <Pencil className="h-3.5 w-3.5" /> Edit / Image
+                      </button>
                       {usesKeys && (
                         <Link
                           href={`/admin/digital/keys?productId=${p.id}`}
@@ -572,6 +688,146 @@ export function AdminDigitalOverviewClient() {
           </table>
         </div>
       </div>
+
+      {/* Edit Digital Product & Image Modal */}
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveEdit}
+            className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="font-bold text-slate-900">
+                Edit Digital Product: {editingProduct.name}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <DigitalImageUploader
+              label="Product Image"
+              value={editForm.featuredImage}
+              onChange={(url) => setEditForm((prev) => ({ ...prev, featuredImage: url }))}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Product Name *
+                </label>
+                <input
+                  required
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Price (Rs.)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={editForm.price}
+                  onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Delivery Mode
+                </label>
+                <select
+                  value={editForm.deliveryMode}
+                  onChange={(e) => setEditForm({ ...editForm, deliveryMode: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
+                >
+                  <option value="key_inventory">Unique Key Inventory</option>
+                  <option value="file_download">Private File Download</option>
+                  <option value="external_link">External Course / Access Link</option>
+                  <option value="hybrid">Hybrid (Key + Download)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Low Stock Threshold
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={editForm.lowStockThreshold}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, lowStockThreshold: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Description
+              </label>
+              <textarea
+                rows={2}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                Redemption / Access Instructions
+              </label>
+              <textarea
+                rows={2}
+                value={editForm.instructions}
+                onChange={(e) => setEditForm({ ...editForm, instructions: e.target.value })}
+                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <label className="inline-flex items-center gap-2 text-sm text-slate-700 font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editForm.autoDeliveryEnabled}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, autoDeliveryEnabled: e.target.checked })
+                  }
+                  className="rounded border-slate-300 text-indigo-600"
+                />
+                Enable Instant Auto-Delivery
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingProduct(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-sm font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-2 disabled:opacity-50"
+                >
+                  {savingEdit && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

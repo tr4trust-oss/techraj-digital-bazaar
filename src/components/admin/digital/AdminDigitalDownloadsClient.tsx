@@ -14,7 +14,10 @@ import {
   RefreshCw,
   ToggleLeft,
   ToggleRight,
+  Package,
 } from "lucide-react";
+import { DigitalImageUploader } from "./DigitalImageUploader";
+import { DigitalSchemaBanner } from "./DigitalSchemaBanner";
 
 export function AdminDigitalDownloadsClient() {
   const searchParams = useSearchParams();
@@ -22,6 +25,7 @@ export function AdminDigitalDownloadsClient() {
 
   const [products, setProducts] = useState<any[]>([]);
   const [assets, setAssets] = useState<any[]>([]);
+  const [schemaInfo, setSchemaInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -39,6 +43,7 @@ export function AdminDigitalDownloadsClient() {
   const [originalPrice, setOriginalPrice] = useState("");
   const [description, setDescription] = useState("");
   const [featuredImage, setFeaturedImage] = useState("");
+  const [existingProductImage, setExistingProductImage] = useState("");
   const [instructions, setInstructions] = useState("");
   const [autoDeliveryEnabled, setAutoDeliveryEnabled] = useState(true);
 
@@ -66,6 +71,23 @@ export function AdminDigitalDownloadsClient() {
       const assetJson = await assetRes.json();
       if (prodRes.ok) setProducts(prodJson.products || []);
       if (assetRes.ok) setAssets(assetJson.assets || []);
+
+      if (prodJson?.schemaMissing || assetJson?.schemaMissing) {
+        const missing = Array.from(
+          new Set([
+            ...(prodJson?.missingTables || []),
+            ...(assetJson?.missingTables || []),
+          ]),
+        );
+        setSchemaInfo({
+          schemaMissing: true,
+          missingTables: missing,
+          supabaseHost: prodJson?.supabaseHost || assetJson?.supabaseHost,
+          schemaMessage: assetJson?.schemaMessage || prodJson?.schemaMessage,
+        });
+      } else {
+        setSchemaInfo(null);
+      }
     } catch (err: any) {
       setFeedback({ type: "error", text: err.message || "Failed to load downloads" });
     } finally {
@@ -76,6 +98,13 @@ export function AdminDigitalDownloadsClient() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (mode === "existing_product" && productId) {
+      const found = products.find((p) => p.id === productId);
+      setExistingProductImage(found?.featured_image || "");
+    }
+  }, [mode, productId, products]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, replaceId?: string) => {
     const file = e.target.files?.[0];
@@ -179,6 +208,10 @@ export function AdminDigitalDownloadsClient() {
           productId: targetProductId,
           assetType,
           title: assetTitle.trim() || title.trim() || "Digital Resource",
+          featuredImage:
+            mode === "existing_product" && existingProductImage
+              ? existingProductImage
+              : undefined,
           storageBucket: uploadedFileMeta?.storageBucket,
           storagePath: uploadedFileMeta?.storagePath,
           fileName: uploadedFileMeta?.fileName,
@@ -250,6 +283,14 @@ export function AdminDigitalDownloadsClient() {
         </Link>
       </div>
 
+      <DigitalSchemaBanner
+        schemaMissing={schemaInfo?.schemaMissing}
+        missingTables={schemaInfo?.missingTables}
+        supabaseHost={schemaInfo?.supabaseHost}
+        schemaMessage={schemaInfo?.schemaMessage}
+        onRetry={loadAll}
+      />
+
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-sm flex items-center gap-2 ${
@@ -303,6 +344,12 @@ export function AdminDigitalDownloadsClient() {
 
           {mode === "new_product" ? (
             <div className="space-y-3">
+              <DigitalImageUploader
+                label="Product Cover Image (upload your own)"
+                value={featuredImage}
+                onChange={setFeaturedImage}
+              />
+
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
                   Product Title *
@@ -356,36 +403,34 @@ export function AdminDigitalDownloadsClient() {
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Cover Image URL (optional)
-                </label>
-                <input
-                  value={featuredImage}
-                  onChange={(e) => setFeaturedImage(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
-                />
-              </div>
             </div>
           ) : (
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Select Product *
-              </label>
-              <select
-                required
-                value={productId}
-                onChange={(e) => setProductId(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
-              >
-                <option value="">Choose a product...</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Select Product *
+                </label>
+                <select
+                  required
+                  value={productId}
+                  onChange={(e) => setProductId(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
+                >
+                  <option value="">Choose a product...</option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {productId && (
+                <DigitalImageUploader
+                  label="Product Cover Image (optional update)"
+                  value={existingProductImage}
+                  onChange={setExistingProductImage}
+                />
+              )}
             </div>
           )}
 
@@ -551,11 +596,26 @@ export function AdminDigitalDownloadsClient() {
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-800">
-                          {a.product?.name || "Product"}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          {a.variant?.variant_name || "All variants"}
+                        <div className="flex items-center gap-2">
+                          {a.product?.featured_image ? (
+                            <img
+                              src={a.product.featured_image}
+                              alt={a.product.name}
+                              className="h-8 w-8 rounded-md object-cover border border-slate-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="h-8 w-8 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                              <Package className="h-3.5 w-3.5 text-slate-400" />
+                            </div>
+                          )}
+                          <div>
+                            <div className="font-medium text-slate-800">
+                              {a.product?.name || "Product"}
+                            </div>
+                            <div className="text-[11px] text-slate-400">
+                              {a.variant?.variant_name || "All variants"}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">

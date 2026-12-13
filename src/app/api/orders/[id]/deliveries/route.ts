@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { isSchemaMissingError } from "@/lib/digitalSchema";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,16 +61,52 @@ export async function GET(
       });
     }
 
-    const { data: deliveries, error: delErr } = await admin
+    const { data: rawDeliveries, error: delErr } = await admin
       .from("digital_deliveries")
-      .select("*, product:products(id, name, slug, featured_image), variant:product_variants(id, variant_name)")
+      .select("*")
       .eq("order_id", id)
       .eq("status", "delivered")
       .order("created_at", { ascending: true });
 
-    if (delErr) throw delErr;
+    if (delErr) {
+      if (isSchemaMissingError(delErr)) {
+        return NextResponse.json({
+          ready: true,
+          order: {
+            id: order.id,
+            order_number: order.order_number,
+            status: order.status,
+            payment_status: order.payment_status,
+            fulfillment_status: order.fulfillment_status,
+            fulfilled_at: order.fulfilled_at,
+          },
+          deliveries: [],
+        });
+      }
+      throw delErr;
+    }
 
-    const sanitized = (deliveries ?? []).map((d: any) => ({
+    const deliveries = rawDeliveries ?? [];
+    const productIds = Array.from(
+      new Set(deliveries.map((d: any) => d.product_id).filter(Boolean)),
+    );
+    const variantIds = Array.from(
+      new Set(deliveries.map((d: any) => d.variant_id).filter(Boolean)),
+    );
+
+    const [prodRes, varRes] = await Promise.all([
+      productIds.length > 0
+        ? admin.from("products").select("id, name, slug, featured_image").in("id", productIds)
+        : Promise.resolve({ data: [] as any[] }),
+      variantIds.length > 0
+        ? admin.from("product_variants").select("id, variant_name").in("id", variantIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const productMap = new Map<string, any>((prodRes.data ?? []).map((p: any) => [p.id, p]));
+    const variantMap = new Map<string, any>((varRes.data ?? []).map((v: any) => [v.id, v]));
+
+    const sanitized = deliveries.map((d: any) => ({
       id: d.id,
       order_id: d.order_id,
       order_item_id: d.order_item_id,
@@ -87,8 +124,8 @@ export async function GET(
       delivered_at: d.delivered_at,
       hasFile: Boolean(d.delivered_file_path_snapshot),
       downloadUrl: d.delivered_file_path_snapshot ? `/api/downloads/${d.id}` : null,
-      product: d.product ?? null,
-      variant: d.variant ?? null,
+      product: d.product_id ? productMap.get(d.product_id) ?? null : null,
+      variant: d.variant_id ? variantMap.get(d.variant_id) ?? null : null,
     }));
 
     return NextResponse.json({

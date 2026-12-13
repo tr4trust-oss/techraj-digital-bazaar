@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { buildSchemaMissingPayload, isSchemaMissingError } from "@/lib/digitalSchema";
 
 async function syncVariantStockCount(admin: any, productId: string, variantId?: string | null) {
   if (!variantId) return;
@@ -41,32 +42,68 @@ export async function GET(request: Request) {
 
     let query = admin
       .from("digital_keys")
-      .select(
-        `
-        *,
-        product:products(id, name, slug),
-        variant:product_variants(id, variant_name),
-        customer:users(id, full_name, email),
-        order:orders(id, order_number)
-      `,
-      )
+      .select("*")
       .order("created_at", { ascending: false });
 
     if (productId && productId !== "all") query = query.eq("product_id", productId);
     if (variantId && variantId !== "all") query = query.eq("variant_id", variantId);
 
     const { data: rawKeys, error } = await query;
-    if (error) throw error;
+    if (error) {
+      if (isSchemaMissingError(error)) {
+        return NextResponse.json({
+          keys: [],
+          counts: { all: 0, available: 0, reserved: 0, sold: 0 },
+          ...buildSchemaMissingPayload(["digital_keys"]),
+        });
+      }
+      throw error;
+    }
 
-    const baseList = rawKeys ?? [];
+    const baseRows = rawKeys ?? [];
+
+    // Hydrate relations safely without relying on PostgREST FK join cache
+    const productIds = Array.from(new Set(baseRows.map((k: any) => k.product_id).filter(Boolean)));
+    const variantIds = Array.from(new Set(baseRows.map((k: any) => k.variant_id).filter(Boolean)));
+    const customerIds = Array.from(new Set(baseRows.map((k: any) => k.customer_id).filter(Boolean)));
+    const orderIds = Array.from(new Set(baseRows.map((k: any) => k.order_id).filter(Boolean)));
+
+    const [prodRes, varRes, custRes, ordRes] = await Promise.all([
+      productIds.length > 0
+        ? admin.from("products").select("id, name, slug, featured_image").in("id", productIds)
+        : Promise.resolve({ data: [] as any[] }),
+      variantIds.length > 0
+        ? admin.from("product_variants").select("id, variant_name").in("id", variantIds)
+        : Promise.resolve({ data: [] as any[] }),
+      customerIds.length > 0
+        ? admin.from("users").select("id, full_name, email").in("id", customerIds)
+        : Promise.resolve({ data: [] as any[] }),
+      orderIds.length > 0
+        ? admin.from("orders").select("id, order_number").in("id", orderIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const productMap = new Map<string, any>((prodRes.data ?? []).map((p: any) => [p.id, p]));
+    const variantMap = new Map<string, any>((varRes.data ?? []).map((v: any) => [v.id, v]));
+    const customerMap = new Map<string, any>((custRes.data ?? []).map((u: any) => [u.id, u]));
+    const orderMap = new Map<string, any>((ordRes.data ?? []).map((o: any) => [o.id, o]));
+
+    const hydratedList = baseRows.map((k: any) => ({
+      ...k,
+      product: k.product_id ? productMap.get(k.product_id) ?? null : null,
+      variant: k.variant_id ? variantMap.get(k.variant_id) ?? null : null,
+      customer: k.customer_id ? customerMap.get(k.customer_id) ?? null : null,
+      order: k.order_id ? orderMap.get(k.order_id) ?? null : null,
+    }));
+
     const counts = {
-      all: baseList.length,
-      available: baseList.filter((k: any) => k.status === "available").length,
-      reserved: baseList.filter((k: any) => k.status === "reserved").length,
-      sold: baseList.filter((k: any) => k.status === "sold").length,
+      all: hydratedList.length,
+      available: hydratedList.filter((k: any) => k.status === "available").length,
+      reserved: hydratedList.filter((k: any) => k.status === "reserved").length,
+      sold: hydratedList.filter((k: any) => k.status === "sold").length,
     };
 
-    let filtered = baseList;
+    let filtered = hydratedList;
     if (status && status !== "all") {
       filtered = filtered.filter((k: any) => k.status === status);
     }
@@ -81,12 +118,16 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({
+      schemaMissing: false,
       keys: filtered.slice(0, 500),
       counts,
     });
   } catch (error: any) {
     console.error("[admin/digital/keys] GET error:", error?.message);
-    return NextResponse.json({ error: "Failed to load digital keys" }, { status: 500 });
+    return NextResponse.json(
+      { error: error?.message || "Failed to load digital keys" },
+      { status: 500 },
+    );
   }
 }
 
@@ -116,7 +157,6 @@ export async function POST(request: Request) {
       for (let idx = 0; idx < lines.length; idx++) {
         const line = lines[idx].trim();
         if (!line) continue;
-        // Skip common CSV headers on first line
         const lower = line.toLowerCase();
         if (
           idx === 0 &&
@@ -142,7 +182,10 @@ export async function POST(request: Request) {
     }
 
     if (parsedEntries.length === 0) {
-      return NextResponse.json({ error: "Please enter at least one valid digital key." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please enter at least one valid digital key." },
+        { status: 400 },
+      );
     }
 
     if (parsedEntries.length > 1000) {
@@ -150,12 +193,15 @@ export async function POST(request: Request) {
     }
 
     // Ensure digital_products row exists
-    let { data: dp } = await admin
+    const { data: foundDp, error: dpFindErr } = await admin
       .from("digital_products")
       .select("id")
       .eq("product_id", productId)
       .maybeSingle();
 
+    if (dpFindErr) throw dpFindErr;
+
+    let dp = foundDp;
     if (!dp) {
       const { data: createdDp, error: dpErr } = await admin
         .from("digital_products")
@@ -173,10 +219,12 @@ export async function POST(request: Request) {
     }
 
     // Check duplicates in existing DB + within submitted batch
-    const { data: existingKeys } = await admin
+    const { data: existingKeys, error: existingErr } = await admin
       .from("digital_keys")
       .select("key_value")
       .eq("product_id", productId);
+
+    if (existingErr) throw existingErr;
 
     const existingSet = new Set<string>(
       (existingKeys ?? []).map((k: any) => String(k.key_value).trim()),
@@ -220,7 +268,14 @@ export async function POST(request: Request) {
     });
   } catch (error: any) {
     console.error("[admin/digital/keys] POST error:", error?.message);
-    return NextResponse.json({ error: error?.message || "Failed to add digital keys" }, { status: 500 });
+    if (isSchemaMissingError(error)) {
+      const payload = buildSchemaMissingPayload(["digital_products", "digital_keys"]);
+      return NextResponse.json({ error: payload.schemaMessage, ...payload }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: error?.message || "Failed to add digital keys" },
+      { status: 500 },
+    );
   }
 }
 
@@ -267,6 +322,13 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true, deletedId: keyId });
   } catch (error: any) {
     console.error("[admin/digital/keys] DELETE error:", error?.message);
-    return NextResponse.json({ error: "Failed to delete digital key" }, { status: 500 });
+    if (isSchemaMissingError(error)) {
+      const payload = buildSchemaMissingPayload(["digital_keys"]);
+      return NextResponse.json({ error: payload.schemaMessage, ...payload }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: error?.message || "Failed to delete digital key" },
+      { status: 500 },
+    );
   }
 }

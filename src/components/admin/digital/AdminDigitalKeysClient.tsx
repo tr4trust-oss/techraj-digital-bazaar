@@ -16,6 +16,7 @@ import {
   Plus,
   Lock,
 } from "lucide-react";
+import { DigitalSchemaBanner } from "./DigitalSchemaBanner";
 
 export function AdminDigitalKeysClient() {
   const searchParams = useSearchParams();
@@ -30,6 +31,7 @@ export function AdminDigitalKeysClient() {
   const [search, setSearch] = useState("");
   const [keys, setKeys] = useState<any[]>([]);
   const [counts, setCounts] = useState({ all: 0, available: 0, reserved: 0, sold: 0 });
+  const [schemaInfo, setSchemaInfo] = useState<any>(null);
 
   const [keysText, setKeysText] = useState("");
   const [batchNotes, setBatchNotes] = useState("");
@@ -44,8 +46,10 @@ export function AdminDigitalKeysClient() {
     try {
       const res = await fetch("/api/admin/digital/products");
       const json = await res.json();
+      if (json?.schemaMissing) {
+        setSchemaInfo(json);
+      }
       if (res.ok && Array.isArray(json.products)) {
-        // Show key-enabled products first, then any other product
         const sorted = [...json.products].sort((a, b) => {
           const aKey = a.digital_product?.category_type === "gift_card_key" ? 0 : 1;
           const bKey = b.digital_product?.category_type === "gift_card_key" ? 0 : 1;
@@ -78,6 +82,11 @@ export function AdminDigitalKeysClient() {
       const res = await fetch(`/api/admin/digital/keys?${params.toString()}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to fetch keys");
+      if (json.schemaMissing) {
+        setSchemaInfo(json);
+      } else {
+        setSchemaInfo(null);
+      }
       setKeys(json.keys || []);
       setCounts(json.counts || { all: 0, available: 0, reserved: 0, sold: 0 });
     } catch (err: any) {
@@ -198,6 +207,14 @@ export function AdminDigitalKeysClient() {
         </Link>
       </div>
 
+      <DigitalSchemaBanner
+        schemaMissing={schemaInfo?.schemaMissing}
+        missingTables={schemaInfo?.missingTables}
+        supabaseHost={schemaInfo?.supabaseHost}
+        schemaMessage={schemaInfo?.schemaMessage}
+        onRetry={() => Promise.all([loadProducts(), loadKeys()])}
+      />
+
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-sm flex items-center gap-2 ${
@@ -242,6 +259,22 @@ export function AdminDigitalKeysClient() {
               ))}
             </select>
           </div>
+
+          {activeProduct?.featured_image && (
+            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <img
+                src={activeProduct.featured_image}
+                alt={activeProduct.name}
+                className="h-10 w-10 rounded-lg object-cover border border-slate-200"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-800 truncate">{activeProduct.name}</p>
+                <p className="text-[11px] text-slate-500">
+                  {activeProduct.keyStats?.available ?? 0} key(s) available
+                </p>
+              </div>
+            </div>
+          )}
 
           {activeVariants.length > 0 && (
             <div>

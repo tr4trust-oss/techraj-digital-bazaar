@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from "lucide-react";
+import { DigitalSchemaBanner } from "./DigitalSchemaBanner";
 
 export function AdminDigitalLogsClient() {
   const [tab, setTab] = useState<"deliveries" | "fulfillment" | "emails">("deliveries");
@@ -18,6 +19,10 @@ export function AdminDigitalLogsClient() {
     deliveries: any[];
     fulfillmentLogs: any[];
     emailLogs: any[];
+    schemaMissing?: boolean;
+    missingTables?: string[];
+    supabaseHost?: string;
+    schemaMessage?: string;
   }>({ deliveries: [], fulfillmentLogs: [], emailLogs: [] });
   const [loading, setLoading] = useState(true);
   const [retryingOrderId, setRetryingOrderId] = useState<string | null>(null);
@@ -35,6 +40,10 @@ export function AdminDigitalLogsClient() {
         deliveries: json.deliveries || [],
         fulfillmentLogs: json.fulfillmentLogs || [],
         emailLogs: json.emailLogs || [],
+        schemaMissing: json.schemaMissing,
+        missingTables: json.missingTables,
+        supabaseHost: json.supabaseHost,
+        schemaMessage: json.schemaMessage,
       });
     } catch (err: any) {
       setFeedback({ type: "error", text: err.message });
@@ -88,6 +97,14 @@ export function AdminDigitalLogsClient() {
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
         </button>
       </div>
+
+      <DigitalSchemaBanner
+        schemaMissing={data.schemaMissing}
+        missingTables={data.missingTables}
+        supabaseHost={data.supabaseHost}
+        schemaMessage={data.schemaMessage}
+        onRetry={loadLogs}
+      />
 
       {feedback && (
         <div

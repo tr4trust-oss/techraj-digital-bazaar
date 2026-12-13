@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminAuth";
+import { buildSchemaMissingPayload, isSchemaMissingError } from "@/lib/digitalSchema";
 
 function validateHttpUrl(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -25,20 +26,53 @@ export async function GET(request: Request) {
 
     let query = admin
       .from("digital_download_assets")
-      .select("*, product:products(id, name, slug), variant:product_variants(id, variant_name)")
+      .select("*")
       .order("created_at", { ascending: false });
 
     if (productId && productId !== "all") {
       query = query.eq("product_id", productId);
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
+    const { data: rawAssets, error } = await query;
+    if (error) {
+      if (isSchemaMissingError(error)) {
+        return NextResponse.json({
+          assets: [],
+          ...buildSchemaMissingPayload(["digital_download_assets"]),
+        });
+      }
+      throw error;
+    }
 
-    return NextResponse.json({ assets: data ?? [] });
+    const rows = rawAssets ?? [];
+    const productIds = Array.from(new Set(rows.map((a: any) => a.product_id).filter(Boolean)));
+    const variantIds = Array.from(new Set(rows.map((a: any) => a.variant_id).filter(Boolean)));
+
+    const [prodRes, varRes] = await Promise.all([
+      productIds.length > 0
+        ? admin.from("products").select("id, name, slug, featured_image").in("id", productIds)
+        : Promise.resolve({ data: [] as any[] }),
+      variantIds.length > 0
+        ? admin.from("product_variants").select("id, variant_name").in("id", variantIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const productMap = new Map<string, any>((prodRes.data ?? []).map((p: any) => [p.id, p]));
+    const variantMap = new Map<string, any>((varRes.data ?? []).map((v: any) => [v.id, v]));
+
+    const hydrated = rows.map((a: any) => ({
+      ...a,
+      product: a.product_id ? productMap.get(a.product_id) ?? null : null,
+      variant: a.variant_id ? variantMap.get(a.variant_id) ?? null : null,
+    }));
+
+    return NextResponse.json({ schemaMissing: false, assets: hydrated });
   } catch (error: any) {
     console.error("[admin/digital/downloads] GET error:", error?.message);
-    return NextResponse.json({ error: "Failed to fetch download assets" }, { status: 500 });
+    return NextResponse.json(
+      { error: error?.message || "Failed to fetch download assets" },
+      { status: 500 },
+    );
   }
 }
 
@@ -61,6 +95,7 @@ export async function POST(request: Request) {
       mimeType = null,
       externalUrl = null,
       instructions = null,
+      featuredImage = null,
     } = body;
 
     if (!productId) {
@@ -86,13 +121,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Uploaded file path is required" }, { status: 400 });
     }
 
+    if (typeof featuredImage === "string" && featuredImage.trim()) {
+      await admin
+        .from("products")
+        .update({
+          featured_image: featuredImage.trim(),
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", productId);
+    }
+
     // Ensure digital_products config row exists
-    let { data: dp } = await admin
+    const { data: foundDp, error: dpFindErr } = await admin
       .from("digital_products")
       .select("id")
       .eq("product_id", productId)
       .maybeSingle();
 
+    if (dpFindErr) throw dpFindErr;
+
+    let dp = foundDp;
     if (!dp) {
       const { data: createdDp, error: dpErr } = await admin
         .from("digital_products")
@@ -139,7 +187,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, asset });
   } catch (error: any) {
     console.error("[admin/digital/downloads] POST error:", error?.message);
-    return NextResponse.json({ error: error?.message || "Failed to save download asset" }, { status: 500 });
+    if (isSchemaMissingError(error)) {
+      const payload = buildSchemaMissingPayload([
+        "digital_products",
+        "digital_download_assets",
+      ]);
+      return NextResponse.json({ error: payload.schemaMessage, ...payload }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: error?.message || "Failed to save download asset" },
+      { status: 500 },
+    );
   }
 }
 
@@ -214,7 +272,14 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: true, asset: updated });
   } catch (error: any) {
     console.error("[admin/digital/downloads] PATCH error:", error?.message);
-    return NextResponse.json({ error: "Failed to update asset" }, { status: 500 });
+    if (isSchemaMissingError(error)) {
+      const payload = buildSchemaMissingPayload(["digital_download_assets"]);
+      return NextResponse.json({ error: payload.schemaMessage, ...payload }, { status: 500 });
+    }
+    return NextResponse.json(
+      { error: error?.message || "Failed to update asset" },
+      { status: 500 },
+    );
   }
 }
 
@@ -256,6 +321,9 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ success: true, deleted: true });
   } catch (error: any) {
     console.error("[admin/digital/downloads] DELETE error:", error?.message);
-    return NextResponse.json({ error: "Failed to remove asset" }, { status: 500 });
+    return NextResponse.json(
+      { error: error?.message || "Failed to remove asset" },
+      { status: 500 },
+    );
   }
 }
