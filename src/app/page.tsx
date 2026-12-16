@@ -153,20 +153,20 @@ export default async function HomePage() {
       )} */}
 
       {/* Featured Products */}
-      <section id="featured" className="py-3 md:py-12 bg-white scroll-mt-20">
+      <section id="featured" className="py-3 md:py-12 bg-white scroll-mt-20 winter-section-transparent">
         <div className="container mx-auto px-2 md:px-4">
           <div className="flex items-center justify-between mb-2 md:mb-8">
             <div>
-              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up">
+              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up winter-heading">
                 Featured Products
               </h2>
-              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2">
+              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2 winter-subtext">
                 Most popular and best selling items
               </p>
             </div>
             <Link
               href="/products?sort=featured"
-              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0"
+              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0 winter-link"
             >
               View All <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </Link>
@@ -180,25 +180,25 @@ export default async function HomePage() {
             />
           ) : (
             <div className="text-center py-12">
-              <p className="text-slate-500">No featured products available</p>
+              <p className="text-slate-500 winter-subtext">No featured products available</p>
             </div>
           )}
         </div>
       </section>
 
       {/* New Arrivals */}
-      <section className="py-3 md:py-12 bg-slate-50">
+      <section className="py-3 md:py-12 bg-slate-50 winter-section-frosted">
         <div className="container mx-auto px-2 md:px-4">
           <div className="flex items-center justify-between mb-2 md:mb-8">
             <div>
-              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up">
+              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up winter-heading">
                 New Arrivals
               </h2>
-              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2">Recently added to our store</p>
+              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2 winter-subtext">Recently added to our store</p>
             </div>
             <Link
               href="/products?sort=newest"
-              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0"
+              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0 winter-link"
             >
               View All <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </Link>
@@ -208,7 +208,7 @@ export default async function HomePage() {
             <ProductGrid initialProducts={newArrivals} showFilters={false} />
           ) : (
             <div className="text-center py-12">
-              <p className="text-slate-500">No new arrivals</p>
+              <p className="text-slate-500 winter-subtext">No new arrivals</p>
             </div>
           )}
         </div>
@@ -217,36 +217,36 @@ export default async function HomePage() {
       <GoogleReviews />
 
       {/* Benefits Section */}
-      <section className="py-12 bg-white border-t border-slate-100">
+      <section className="py-12 bg-white border-t border-slate-100 winter-section-frosted">
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="text-center p-6 animate-fade-up stagger-1">
               <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Zap className="w-6 h-6 text-indigo-600" />
               </div>
-              <h3 className="font-bold text-lg mb-2 text-slate-900">Instant Delivery</h3>
-              <p className="text-slate-500 text-sm">Digital products delivered instantly after payment</p>
+              <h3 className="font-bold text-lg mb-2 text-slate-900 winter-heading">Instant Delivery</h3>
+              <p className="text-slate-500 text-sm winter-subtext">Digital products delivered instantly after payment</p>
             </div>
             <div className="text-center p-6 animate-fade-up stagger-2">
               <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Shield className="w-6 h-6 text-emerald-600" />
               </div>
-              <h3 className="font-bold text-lg mb-2 text-slate-900">Secure Payment</h3>
-              <p className="text-slate-500 text-sm">100% secure transactions with encrypted checkout</p>
+              <h3 className="font-bold text-lg mb-2 text-slate-900 winter-heading">Secure Payment</h3>
+              <p className="text-slate-500 text-sm winter-subtext">100% secure transactions with encrypted checkout</p>
             </div>
             <div className="text-center p-6 animate-fade-up stagger-3">
               <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Headphones className="w-6 h-6 text-amber-600" />
               </div>
-              <h3 className="font-bold text-lg mb-2 text-slate-900">24/7 Support</h3>
-              <p className="text-slate-500 text-sm">Round-the-clock customer support via chat or call</p>
+              <h3 className="font-bold text-lg mb-2 text-slate-900 winter-heading">24/7 Support</h3>
+              <p className="text-slate-500 text-sm winter-subtext">Round-the-clock customer support via chat or call</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Final CTA */}
-      <section className="py-12 bg-linear-to-r from-indigo-600 to-indigo-800 text-white">
+      <section className="py-12 bg-linear-to-r from-indigo-600 to-indigo-800 text-white winter-cta-section">
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-2xl md:text-3xl font-bold mb-3">Ready to get started?</h2>
           <p className="text-indigo-100 mb-8 max-w-xl mx-auto text-sm md:text-base">

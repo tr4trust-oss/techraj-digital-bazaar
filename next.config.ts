@@ -31,6 +31,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   reactCompiler: true,
+  experimental: {
+    reactDebugChannel: false,
+  },
 
   async headers() {
     return [

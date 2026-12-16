@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function CheckoutPage() {
   return (
     // MATCHED: min-h-screen, bg-slate-50, and padding/max-width from Cart page
-    <div className="min-h-screen bg-slate-50 py-8 md:py-12">
+    <div className="min-h-screen bg-slate-50 py-8 md:py-12 winter-page-bg">
       <div className="container mx-auto px-4">
         {/* Header - Center Aligned & Clean */}
         <div className="text-center mb-8 md:mb-12">
@@ -24,10 +24,10 @@ export default function CheckoutPage() {
               Secure SSL Checkout
             </span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight winter-heading">
             Complete Your Order
           </h1>
-          <p className="text-slate-500 mt-2 text-sm md:text-base">
+          <p className="text-slate-500 mt-2 text-sm md:text-base winter-subtext">
             Please enter your payment & delivery details below.
           </p>
         </div>

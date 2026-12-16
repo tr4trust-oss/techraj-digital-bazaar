@@ -20,7 +20,7 @@ export function Breadcrumb({ category, product }: BreadcrumbProps) {
   if (!product) return null;
 
   return (
-    <nav className="flex items-center text-sm text-slate-600">
+    <nav className="flex items-center text-sm text-slate-600 winter-breadcrumb">
       <Link
         href="/"
         className="flex items-center hover:text-indigo-600 transition-colors"
@@ -52,7 +52,7 @@ export function Breadcrumb({ category, product }: BreadcrumbProps) {
 
       <ChevronRight className="w-4 h-4 mx-2" />
 
-      <span className="font-medium text-slate-900 truncate max-w-[200px]">
+      <span className="font-medium text-slate-900 truncate max-w-[200px] winter-breadcrumb-current">
         {product.name}
       </span>
     </nav>

@@ -15,6 +15,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useState, useRef } from "react";
 import { usePathname } from "next/navigation";
 import SearchWithDropdown from "./SearchWithDropdown"; // We will create this next
+import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 
 export function MainNav() {
   const { user, signOut } = useAuth();
@@ -29,7 +30,7 @@ export function MainNav() {
   }
 
   return (
-    <nav className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <nav className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm winter-main-nav">
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between gap-4 md:gap-8">
           {/* Logo */}
@@ -37,8 +38,8 @@ export function MainNav() {
             href="/"
             className="text-2xl font-black tracking-tighter shrink-0 flex items-center"
           >
-            <span className="text-indigo-600">TECH</span>
-            <span className="text-slate-800">RAJ</span>
+            <span className="text-indigo-600 winter-brand-tech">TECH</span>
+            <span className="text-slate-800 winter-brand-raj">RAJ</span>
             <span className="text-amber-500 text-lg ml-0.5">.NP</span>
           </Link>
 
@@ -48,12 +49,15 @@ export function MainNav() {
           </div>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-3 md:gap-6 shrink-0">
+          <div className="flex items-center gap-3 md:gap-5 shrink-0">
+            {/* Theme Toggle */}
+            <ThemeToggleButton variant="desktop" />
+
             {/* Shop Link (Desktop) */}
-            <div className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+            <div className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 winter-nav-links">
               <Link
                 href="/products"
-                className="hover:text-indigo-600 transition-colors"
+                className="hover:text-indigo-600 transition-colors winter-nav-link"
               >
                 Shop
               </Link>
@@ -63,7 +67,7 @@ export function MainNav() {
             {user?.role === "admin" && (
               <Link
                 href="/admin"
-                className="hidden md:flex p-2 rounded-full hover:bg-slate-100 text-slate-600 hover:text-indigo-600 transition-colors"
+                className="hidden md:flex p-2 rounded-full hover:bg-slate-100 text-slate-600 hover:text-indigo-600 transition-colors winter-nav-icon"
                 title="Admin Panel"
               >
                 <LayoutDashboard className="w-6 h-6" />
@@ -73,9 +77,9 @@ export function MainNav() {
             {/* Cart */}
             <Link
               href="/cart"
-              className="relative group p-2 rounded-full hover:bg-slate-100 transition-colors"
+              className="relative group p-2 rounded-full hover:bg-slate-100 transition-colors winter-nav-icon"
             >
-              <ShoppingCart className="w-6 h-6 text-slate-600 group-hover:text-indigo-600" />
+              <ShoppingCart className="w-6 h-6 text-slate-600 group-hover:text-indigo-600 winter-nav-cart-icon" />
               {totalItems > 0 && (
                 <span className="absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] font-bold h-5 w-5 flex items-center justify-center rounded-full border-2 border-white">
                   {totalItems}

@@ -46,25 +46,25 @@ export default async function ProductsPage({
   const searchTrimmed = search?.trim();
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="bg-white border-b border-slate-200">
+    <div className="min-h-screen bg-slate-50 winter-page-bg">
+      <div className="bg-white border-b border-slate-200 winter-subpage-header">
         <div className="container mx-auto px-3 md:px-4 py-3 md:py-12">
           {searchTrimmed ? (
             <>
-              <h1 className="text-xl md:text-4xl font-extrabold text-slate-900 mb-1 md:mb-2">
+              <h1 className="text-xl md:text-4xl font-extrabold text-slate-900 mb-1 md:mb-2 winter-heading">
                 Results for &ldquo;{searchTrimmed}&rdquo;
               </h1>
-              <p className="text-slate-500 text-xs md:text-base">
+              <p className="text-slate-500 text-xs md:text-base winter-subtext">
                 {products?.length ?? 0} product
                 {(products?.length ?? 0) !== 1 ? "s" : ""} found
               </p>
             </>
           ) : (
             <>
-              <h1 className="text-xl md:text-4xl font-extrabold text-slate-900 mb-1 md:mb-2">
+              <h1 className="text-xl md:text-4xl font-extrabold text-slate-900 mb-1 md:mb-2 winter-heading">
                 Digital Marketplace
               </h1>
-              <p className="text-slate-500 text-xs md:text-base max-w-xl">
+              <p className="text-slate-500 text-xs md:text-base max-w-xl winter-subtext">
                 Instant delivery for game cards and top-ups.
               </p>
             </>

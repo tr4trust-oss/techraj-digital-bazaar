@@ -10,6 +10,7 @@ import { CategoryMarquee } from "@/components/layout/CategoryMarquee";
 import { Footer } from "@/components/layout/Footer";
 import { Providers } from "@/lib/providers/Providers";
 import { MobileHeader } from "@/components/layout/MobileHeader";
+import { WinterThemeOverlay } from "@/components/theme/WinterThemeOverlay";
 
 // Inter for body — now properly wired via --font-sans in globals.css
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -92,9 +93,11 @@ export default function RootLayout({
             beforeInteractive so it runs in the HTML before React initialises (React 19
             does not execute plain <script> tags inside components on the client). */}
         <Script id="ext-attr-cleanup" strategy="beforeInteractive">{`(function(){var o=new MutationObserver(function(m){m.forEach(function(r){if(r.attributeName&&r.attributeName.startsWith('bis_'))r.target.removeAttribute(r.attributeName)})});o.observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['bis_skin_checked','bis_register']});document.querySelectorAll('[bis_skin_checked],[bis_register]').forEach(function(el){el.removeAttribute('bis_skin_checked');el.removeAttribute('bis_register')})})()`}</Script>
+        <Script id="theme-init" strategy="beforeInteractive">{`(function(){try{if(localStorage.getItem('techraj_theme')==='winter'){document.documentElement.dataset.theme='winter'}}catch(e){}})()`}</Script>
         {/* Wrap the entire app content in the Providers component */}
         <Providers>
-          <div className="flex min-h-screen flex-col">
+          <WinterThemeOverlay />
+          <div className="flex min-h-screen flex-col relative z-10 winter-app-shell">
             {/* Inbox Banner - Global */}
             <InboxBanner />
 
@@ -105,12 +108,12 @@ export default function RootLayout({
             </div>
 
             {/* Mobile Header (Hidden on Desktop) */}
-            <div className="md:hidden sticky top-0 z-50 bg-white shadow-sm">
+            <div className="md:hidden sticky top-0 z-50 bg-white shadow-sm winter-mobile-header-wrap">
               <MobileHeader />
             </div>
 
             {/* Marquee - Now visible on BOTH Mobile and Desktop */}
-            <div className="border-b border-slate-200 bg-white">
+            <div className="border-b border-slate-200 bg-white winter-marquee-wrap">
               <CategoryMarquee />
             </div>
 

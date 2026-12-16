@@ -2,7 +2,7 @@ import { Phone, MessageCircle, Mail, MapPin } from 'lucide-react'
 
 export function ContactBar() {
   return (
-    <div className="border-b border-slate-200 bg-slate-50 text-slate-600">
+    <div className="border-b border-slate-200 bg-slate-50 text-slate-600 winter-contact-bar">
       <div className="container mx-auto px-4 py-2">
         <div className="flex flex-col sm:flex-row items-center justify-between text-xs gap-2">
           

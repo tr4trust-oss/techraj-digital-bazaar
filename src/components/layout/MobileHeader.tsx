@@ -16,6 +16,7 @@ import {
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/lib/providers/AuthProvider";
 import SearchWithDropdown from "./SearchWithDropdown";
+import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 
 export function MobileHeader() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -30,37 +31,40 @@ export function MobileHeader() {
 
   return (
     <>
-      <div className="bg-white pb-1.5">
+      <div className="bg-white pb-1.5 winter-mobile-header">
         <div className="container mx-auto px-3 py-1.5">
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
             {/* Hamburger Menu */}
             <button
               onClick={() => setIsMenuOpen(true)}
               aria-label="Open menu"
-              className="p-1.5 -ml-1.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-9 min-h-9 flex items-center justify-center"
+              className="p-1.5 -ml-1.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-9 min-h-9 flex items-center justify-center winter-nav-icon"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Logo */}
-            <Link href="/" className="text-lg font-black tracking-tight">
-              <span className="text-indigo-600">TECH</span>
-              <span className="text-slate-800">RAJ</span>
+            <Link href="/" className="text-lg font-black tracking-tight shrink-0">
+              <span className="text-indigo-600 winter-brand-tech">TECH</span>
+              <span className="text-slate-800 winter-brand-raj">RAJ</span>
             </Link>
 
-            {/* Cart Icon */}
-            <Link
-              href="/cart"
-              aria-label={totalItems > 0 ? `Cart, ${totalItems} items` : "Cart"}
-              className="relative p-1.5 -mr-1.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-9 min-h-9 flex items-center justify-center"
-            >
-              <ShoppingCart className="w-5 h-5" />
-              {totalItems > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-amber-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">
-                  {totalItems}
-                </span>
-              )}
-            </Link>
+            {/* Right Controls: Theme Toggle + Cart */}
+            <div className="flex items-center gap-1 shrink-0">
+              <ThemeToggleButton variant="mobile" />
+              <Link
+                href="/cart"
+                aria-label={totalItems > 0 ? `Cart, ${totalItems} items` : "Cart"}
+                className="relative p-1.5 -mr-1.5 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors min-w-9 min-h-9 flex items-center justify-center winter-nav-icon"
+              >
+                <ShoppingCart className="w-5 h-5" />
+                {totalItems > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 bg-amber-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">
+                    {totalItems}
+                  </span>
+                )}
+              </Link>
+            </div>
           </div>
 
           <div className="relative z-10">

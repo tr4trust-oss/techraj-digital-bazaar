@@ -82,25 +82,25 @@ function GoogleLogo() {
 
 export function GoogleReviews() {
   return (
-    <section className="py-14 bg-slate-50 border-t border-slate-100">
+    <section className="py-14 bg-slate-50 border-t border-slate-100 winter-section-transparent">
       <div className="container mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <GoogleLogo />
-              <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider">
+              <span className="text-sm font-semibold text-slate-500 uppercase tracking-wider winter-subtext">
                 Google Reviews
               </span>
             </div>
-            <h2 className="text-3xl font-bold text-slate-900 animate-fade-up">
+            <h2 className="text-3xl font-bold text-slate-900 animate-fade-up winter-heading">
               What Our Customers Say
             </h2>
             <div className="flex items-center gap-3 mt-3 animate-fade-up stagger-2">
-              <span className="text-4xl font-black text-slate-900">{OVERALL_RATING}</span>
+              <span className="text-4xl font-black text-slate-900 winter-heading">{OVERALL_RATING}</span>
               <div>
                 <StarRating rating={5} size="md" />
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5 winter-subtext">
                   Based on {TOTAL_REVIEWS} Google reviews
                 </p>
               </div>
@@ -122,7 +122,7 @@ export function GoogleReviews() {
           {reviews.map((review, i) => (
             <div
               key={i}
-              className={`bg-white rounded-2xl border border-slate-200 p-5 flex flex-col gap-3 shadow-sm hover:shadow-md transition-shadow animate-fade-up`}
+              className={`bg-white rounded-2xl border border-slate-200 p-5 flex flex-col gap-3 shadow-sm hover:shadow-md transition-shadow animate-fade-up winter-card`}
               style={{ animationDelay: `${i * 80}ms` }}
             >
               {/* Reviewer */}
@@ -155,7 +155,7 @@ export function GoogleReviews() {
             href={GOOGLE_PROFILE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors winter-link"
           >
             <GoogleLogo />
             View TechRaj on Google Maps &rarr;

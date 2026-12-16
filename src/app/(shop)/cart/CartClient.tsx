@@ -27,10 +27,10 @@ export default function CartClient() {
         <div className="w-24 h-24 bg-indigo-50 rounded-full flex items-center justify-center mb-6">
           <ShoppingBag className="w-10 h-10 text-indigo-400" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">
+        <h2 className="text-2xl font-bold text-slate-900 mb-2 winter-heading">
           Your cart is empty
         </h2>
-        <p className="text-slate-500 mb-8 max-w-md">
+        <p className="text-slate-500 mb-8 max-w-md winter-subtext">
           Looks like you haven't added any game codes or gift cards yet.
         </p>
         <Link
@@ -45,7 +45,7 @@ export default function CartClient() {
 
   return (
     <div className="max-w-6xl mx-auto pb-28 md:pb-0">
-      <h1 className="text-2xl md:text-3xl font-black text-slate-900 mb-8 flex items-center gap-3">
+      <h1 className="text-2xl md:text-3xl font-black text-slate-900 mb-8 flex items-center gap-3 winter-heading">
         <ShoppingBag className="h-8 w-8 text-indigo-600" />
         Shopping Cart
         <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full ml-auto md:ml-4">

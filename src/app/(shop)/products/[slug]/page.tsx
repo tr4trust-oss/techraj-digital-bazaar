@@ -182,7 +182,7 @@ export default async function ProductPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc]">
+    <div className="min-h-screen bg-[#f8fafc] winter-page-bg">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

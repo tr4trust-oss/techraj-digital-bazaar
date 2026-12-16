@@ -62,7 +62,7 @@ export function ProductCard({ product }: ProductCardProps) {
   return (
     <Link
       href={`/products/${product.slug}`}
-      className="group flex flex-col bg-white rounded-lg md:rounded-2xl overflow-hidden border border-slate-200 h-full animate-fade-up
+      className="group flex flex-col bg-white rounded-lg md:rounded-2xl overflow-hidden border border-slate-200 h-full animate-fade-up winter-card
                  shadow-[0_1px_3px_0_rgb(0_0_0/0.1)]
                  transition-all duration-[250ms] ease-[cubic-bezier(0.23,1,0.32,1)]
                  hover:-translate-y-0.5 hover:shadow-[0_10px_40px_-8px_rgb(99_102_241/0.25)] hover:border-indigo-300"
