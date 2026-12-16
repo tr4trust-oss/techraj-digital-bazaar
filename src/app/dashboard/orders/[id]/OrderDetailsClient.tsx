@@ -377,10 +377,10 @@ export default function OrderDetailsClient({
                 <div key={item.id} className="p-6">
                   <div className="flex gap-4">
                     <div className="w-20 h-20 bg-slate-100 rounded-xl relative overflow-hidden border border-slate-200 flex-shrink-0">
-                      {item.variant.product.featured_image ? (
+                      {item.variant?.product?.featured_image ? (
                         <Image
                           src={item.variant.product.featured_image}
-                          alt={item.variant.product.name}
+                          alt={item.variant.product.name || "Product"}
                           fill
                           className="object-cover"
                         />
@@ -392,10 +392,10 @@ export default function OrderDetailsClient({
                     </div>
                     <div className="flex-1">
                       <h4 className="font-bold text-slate-900">
-                        {item.variant.product.name}
+                        {item.variant?.product?.name || "Removed Product"}
                       </h4>
                       <p className="text-sm text-slate-500 mb-2">
-                        {item.variant.variant_name} × {item.quantity}
+                        {item.variant?.variant_name || "Standard"} × {item.quantity}
                       </p>
 
                       {/* PPOM Option Selections */}

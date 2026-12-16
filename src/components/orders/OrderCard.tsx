@@ -126,9 +126,13 @@ export default function OrderCard({ order }: { order: Order }) {
                 <span
                   key={item.id}
                   className="inline-flex items-center px-2.5 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-lg max-w-[200px] truncate"
-                  title={optionText ? `${item.variant.product.name} · ${optionText}` : item.variant.product.name}
+                  title={
+                    optionText
+                      ? `${item.variant?.product?.name || "Removed Product"} · ${optionText}`
+                      : item.variant?.product?.name || "Removed Product"
+                  }
                 >
-                  {item.variant.product.name} × {item.quantity}
+                  {item.variant?.product?.name || "Removed Product"} × {item.quantity}
                 </span>
               )
             })}

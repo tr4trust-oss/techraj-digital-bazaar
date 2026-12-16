@@ -91,22 +91,67 @@ export async function PATCH(request: Request) {
   }
 }
 
+function isIgnorableSchemaError(error: any): boolean {
+  if (!error) return false;
+  const code = String(error.code || "");
+  const msg = String(error.message || "").toLowerCase();
+  return (
+    code === "42P01" ||
+    code === "42703" ||
+    code === "PGRST204" ||
+    code === "PGRST205" ||
+    msg.includes("does not exist") ||
+    msg.includes("schema cache")
+  );
+}
+
 export async function DELETE(request: Request) {
   try {
     const ctx = await requireAdmin();
     if (ctx instanceof NextResponse) return ctx;
 
     const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const id = searchParams.get("id")?.trim();
     if (!id)
       return NextResponse.json({ error: "Missing variant id" }, { status: 400 });
 
     const { admin } = ctx;
+
+    const { error: orderDetachErr } = await admin
+      .from("order_items")
+      .update({ variant_id: null })
+      .eq("variant_id", id);
+    if (orderDetachErr && !isIgnorableSchemaError(orderDetachErr)) {
+      throw orderDetachErr;
+    }
+
+    const { error: codesErr } = await admin
+      .from("product_codes")
+      .delete()
+      .eq("variant_id", id);
+    if (codesErr && !isIgnorableSchemaError(codesErr)) {
+      throw codesErr;
+    }
+
+    for (const table of ["digital_deliveries", "digital_keys", "digital_download_assets"]) {
+      const { error: digitalErr } = await admin
+        .from(table)
+        .update({ variant_id: null })
+        .eq("variant_id", id);
+      if (digitalErr && !isIgnorableSchemaError(digitalErr)) {
+        throw digitalErr;
+      }
+    }
+
     const { error } = await admin.from("product_variants").delete().eq("id", id);
 
     if (error) throw error;
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("[admin/variants] DELETE error:", error?.message || error);
+    return NextResponse.json(
+      { error: error?.message || "Failed to delete variant" },
+      { status: 500 },
+    );
   }
 }

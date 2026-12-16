@@ -68,7 +68,7 @@ export function RefundClient({ user, initialOrders }: RefundClientProps) {
 -------------------
 *User:* ${user.email}
 *Order No:* ${order.order_number}
-*Product:* ${item.variant.product.name} (${item.variant.variant_name})${ppomString}
+*Product:* ${item.variant?.product?.name || "Removed Product"} (${item.variant?.variant_name || "Standard"})${ppomString}
 *Issue:* ${issueType}
 
 *Details:*
@@ -182,10 +182,10 @@ ${description || "No extra details provided."}
                               </div>
                               <div>
                                 <p className="text-sm font-semibold text-slate-800">
-                                  {item.variant.product.name}
+                                  {item.variant?.product?.name || "Removed Product"}
                                 </p>
                                 <p className="text-xs text-slate-500 flex flex-col gap-0.5">
-                                  <span>{item.variant.variant_name}</span>
+                                  <span>{item.variant?.variant_name || "Standard"}</span>
                                   {(() => {
                                     let selections: Record<string, any> = {};
                                     try {

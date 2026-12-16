@@ -174,7 +174,7 @@ export default async function AdminOrderDetailPage({
                         <Image
                           src={item.variant.product.featured_image}
                           fill
-                          alt={item.variant.product.name}
+                          alt={item.variant.product.name || "Product"}
                           className="object-cover"
                         />
                       ) : (
@@ -185,11 +185,11 @@ export default async function AdminOrderDetailPage({
                     </div>
                     <div className="flex-1">
                       <p className="font-bold text-slate-900 text-lg mb-1">
-                        {item.variant?.product?.name}
+                        {item.variant?.product?.name || "Removed Product"}
                       </p>
                       <div className="flex flex-wrap gap-2 text-sm text-slate-600">
                         <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-700 font-medium">
-                          {item.variant?.variant_name}
+                          {item.variant?.variant_name || "Standard"}
                         </span>
                         <span>x {item.quantity}</span>
                       </div>
