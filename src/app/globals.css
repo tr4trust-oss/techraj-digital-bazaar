@@ -364,3 +364,36 @@ html[data-theme="winter"] .winter-breadcrumb {
 html[data-theme="winter"] .winter-breadcrumb-current {
   color: #ffffff;
 }
+
+/* ─── Desktop/Laptop Product Grid Optimization (>= 1200px only; mobile & tablet unchanged) ─── */
+@media (min-width: 1200px) {
+  .desktop-grid-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .desktop-grid-sidebar {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .desktop-container-wide {
+    max-width: 1180px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .desktop-container-wide {
+    max-width: 1320px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .desktop-grid-sidebar {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .desktop-container-wide {
+    max-width: 1400px;
+  }
+}

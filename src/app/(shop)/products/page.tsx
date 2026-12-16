@@ -72,9 +72,9 @@ export default async function ProductsPage({
         </div>
       </div>
 
-      <div className="container mx-auto px-2 md:px-4 py-2.5 md:py-6">
-        <div className="flex flex-col lg:flex-row gap-2.5 md:gap-6 lg:gap-8">
-          <aside className="w-full lg:w-1/4">
+      <div className="container mx-auto px-2 md:px-4 py-2.5 md:py-6 desktop-container-wide">
+        <div className="flex flex-col lg:flex-row gap-2.5 md:gap-6 lg:gap-6">
+          <aside className="w-full lg:w-60 xl:w-64 shrink-0">
             <div className="lg:sticky lg:top-24">
               <CategoryFilter categories={categories || []} />
 
@@ -90,9 +90,9 @@ export default async function ProductsPage({
             </div>
           </aside>
 
-          <main className="w-full lg:w-3/4">
+          <main className="w-full lg:flex-1 lg:min-w-0">
             {/* FIXED: Passing the fetched products to the grid */}
-            <ProductGrid initialProducts={products || []} showFilters={true} />
+            <ProductGrid initialProducts={products || []} showFilters={true} sidebarLayout={true} />
           </main>
         </div>
       </div>

@@ -153,20 +153,20 @@ export default async function HomePage() {
       )} */}
 
       {/* Featured Products */}
-      <section id="featured" className="py-3 md:py-12 bg-white scroll-mt-20 winter-section-transparent">
-        <div className="container mx-auto px-2 md:px-4">
-          <div className="flex items-center justify-between mb-2 md:mb-8">
+      <section id="featured" className="py-3 md:py-12 lg:py-4 bg-white scroll-mt-20 winter-section-transparent">
+        <div className="container mx-auto px-2 md:px-4 desktop-container-wide">
+          <div className="flex items-center justify-between mb-2 md:mb-8 lg:mb-3">
             <div>
-              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up winter-heading">
+              <h2 className="text-lg md:text-3xl lg:text-2xl font-bold text-slate-900 animate-fade-up winter-heading">
                 Featured Products
               </h2>
-              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2 winter-subtext">
+              <p className="text-xs md:text-base lg:text-sm text-slate-600 mt-0.5 md:mt-2 lg:mt-0.5 animate-fade-up stagger-2 winter-subtext">
                 Most popular and best selling items
               </p>
             </div>
             <Link
               href="/products?sort=featured"
-              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0 winter-link"
+              className="text-xs md:text-base lg:text-sm text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0 winter-link"
             >
               View All <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </Link>
@@ -187,18 +187,18 @@ export default async function HomePage() {
       </section>
 
       {/* New Arrivals */}
-      <section className="py-3 md:py-12 bg-slate-50 winter-section-frosted">
-        <div className="container mx-auto px-2 md:px-4">
-          <div className="flex items-center justify-between mb-2 md:mb-8">
+      <section className="py-3 md:py-12 lg:py-8 bg-slate-50 winter-section-frosted">
+        <div className="container mx-auto px-2 md:px-4 desktop-container-wide">
+          <div className="flex items-center justify-between mb-2 md:mb-8 lg:mb-5">
             <div>
-              <h2 className="text-lg md:text-3xl font-bold text-slate-900 animate-fade-up winter-heading">
+              <h2 className="text-lg md:text-3xl lg:text-2xl font-bold text-slate-900 animate-fade-up winter-heading">
                 New Arrivals
               </h2>
-              <p className="text-xs md:text-base text-slate-600 mt-0.5 md:mt-2 animate-fade-up stagger-2 winter-subtext">Recently added to our store</p>
+              <p className="text-xs md:text-base lg:text-sm text-slate-600 mt-0.5 md:mt-2 lg:mt-0.5 animate-fade-up stagger-2 winter-subtext">Recently added to our store</p>
             </div>
             <Link
               href="/products?sort=newest"
-              className="text-xs md:text-base text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0 winter-link"
+              className="text-xs md:text-base lg:text-sm text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 shrink-0 winter-link"
             >
               View All <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
             </Link>

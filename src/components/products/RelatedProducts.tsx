@@ -9,7 +9,7 @@ interface RelatedProductsProps {
 export function RelatedProducts({ products }: RelatedProductsProps) {
   return (
     <div>
-      <div className="grid grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-2 md:gap-6">
+      <div className="grid grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 md:gap-6 lg:gap-3.5 desktop-grid-6">
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}

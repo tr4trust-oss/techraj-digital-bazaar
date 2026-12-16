@@ -4,21 +4,26 @@ import { Product } from "@/types/product";
 import { ProductCard } from "./ProductCard";
 
 interface ProductGridProps {
-  initialProducts: any[]; // The prop causing the error
-  featured?: boolean; // Optional prop
-  showFilters?: boolean; // Optional prop
+  initialProducts: any[];
+  featured?: boolean;
+  showFilters?: boolean;
+  sidebarLayout?: boolean;
 }
 
 export function ProductGrid({
   initialProducts,
   featured = false,
   showFilters = true,
+  sidebarLayout = false,
 }: ProductGridProps) {
-  // Your existing logic here (filtering, state, etc.)
-  // For the Home Page, you likely just want to map through the initialProducts:
+  const desktopGridClasses = sidebarLayout
+    ? "lg:grid-cols-4 lg:gap-4 desktop-grid-sidebar"
+    : "lg:grid-cols-5 lg:gap-3.5 desktop-grid-6";
 
   return (
-    <div className="stagger-grid grid grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-2 md:gap-6">
+    <div
+      className={`stagger-grid grid grid-cols-3 md:grid-cols-3 gap-1.5 sm:gap-2 md:gap-6 ${desktopGridClasses}`}
+    >
       {initialProducts.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}
